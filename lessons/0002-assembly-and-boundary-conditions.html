@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>02 · Assembly, and where a support settlement goes</title>
+<script src="../assets/i18n.js?v=5"></script>
+<link rel="stylesheet" href="../assets/style.css?v=5">
+<script src="../assets/math.js?v=5"></script>
+<script src="../assets/quiz.js?v=5"></script>
+<script src="../assets/assembly.js?v=5"></script>
+<script src="../assets/matrix-drill.js?v=5"></script>
+<script src="../assets/layout.js?v=5" defer></script>
+</head>
+<body data-title="02 · Assembly, and where a support settlement goes" data-title-de="02 · Assemblierung, und wohin eine Lagersenkung wandert">
+
+<header class="hero"><div class="wrap">
+  <div class="kicker"><span lang="en">Lesson 02 · Part I · Linear FEM in 1D</span><span lang="de">Lektion 02 · Teil I · Lineare FEM in 1D</span></div>
+  <h1><span lang="en">Assembly, and where a support settlement goes</span><span lang="de">Assemblierung, und wohin eine Lagersenkung wandert</span></h1>
+  <p class="lede" lang="en">Lesson 01 built $\mathbf{K}$ from one global integral. Real solvers never do that: they compute one small element matrix at a time and add it in, guided by a connectivity table. You'll assemble a matrix yourself, see why $\mathbf{K}$ is almost all zeros, and then handle a prescribed displacement properly, which also answers where the 2 mm of a support settlement go.</p>
+  <p class="lede" lang="de">Lektion 01 hat $\mathbf{K}$ aus einem einzigen globalen Integral gebaut. Echte Löser machen das nie: Sie berechnen eine kleine Elementmatrix nach der anderen und addieren sie ein, gesteuert durch eine Konnektivitätstabelle. Du assemblierst selbst eine Matrix, siehst, warum $\mathbf{K}$ fast nur aus Nullen besteht, und behandelst dann eine vorgeschriebene Verschiebung richtig. Damit klärt sich auch, wohin die 2 mm einer Lagersenkung wandern.</p>
+  <div class="meta">
+    <span>~50 min</span>
+    <span><span lang="en">Connectivity</span><span lang="de">Konnektivität</span></span>
+    <span><span lang="en">Assembly</span><span lang="de">Assemblierung</span></span>
+    <span><span lang="en">Prescribed displacements</span><span lang="de">Vorgeschriebene Verschiebungen</span></span>
+    <span><span lang="en">3 in-browser drills</span><span lang="de">3 Übungen im Browser</span></span>
+  </div>
+</div></header>
+
+<main class="wrap">
+
+<div class="why">
+  <p lang="en">Every line under <code>*ELEMENT</code> in your decks is a row of a connectivity table, and every <code>*BOUNDARY</code> line decides whether a node's equation is solved or turned into a reaction. When a C3D20R model with 100 000 nodes solves in seconds, that's because assembly produces a matrix that is more than 99.9 % zeros. This lesson shows both mechanisms on a bar small enough to do by hand.</p>
+  <p lang="de">Jede Zeile unter <code>*ELEMENT</code> in deinen Eingabedateien ist eine Zeile einer Konnektivitätstabelle, und jede <code>*BOUNDARY</code>-Zeile entscheidet, ob die Gleichung eines Knotens gelöst oder zu einer Lagerreaktion wird. Wenn ein C3D20R-Modell mit 100 000 Knoten in Sekunden rechnet, dann weil die Assemblierung eine Matrix liefert, die zu mehr als 99,9 % aus Nullen besteht. Diese Lektion zeigt beide Mechanismen an einem Stab, der klein genug für die Handrechnung ist.</p>
+</div>
+
+<h2><span class="num">0</span><span lang="en">Warm-up from lesson 01</span><span lang="de">Aufwärmen aus Lektion 01</span></h2>
+
+<p lang="en">Two questions from memory before anything new. Retrieving what you learned a while ago is what makes it last.</p>
+<p lang="de">Zwei Fragen aus dem Gedächtnis, bevor etwas Neues kommt. Abrufen, was du vor einer Weile gelernt hast, sorgt dafür, dass es bleibt.</p>
+
+<div id="warmup"></div>
+
+<h2><span class="num">1</span><span lang="en">From one integral to a sum over elements</span><span lang="de">Vom einen Integral zur Summe über Elemente</span></h2>
+
+<p lang="en">In lesson 01 you met the entry of the global stiffness matrix:</p>
+<p lang="de">In Lektion 01 hast du den Eintrag der globalen Steifigkeitsmatrix kennengelernt:</p>
+
+<div class="eq">$$K_{ij} = \int_0^L N_i'\,EA\,N_j'\,dx = \sum_{e} \int_{\Omega_e} N_i'\,EA\,N_j'\,dx.$$</div>
+
+<p lang="en">The integral over the bar is just the sum of the integrals over the elements $\Omega_e$. Now look at which terms survive. A hat function $N_i$ is non-zero only on the elements that touch node $i$. So element $e$ contributes to $K_{ij}$ <b>only if both nodes $i$ and $j$ belong to element $e$</b>. For a 2-node element with nodes $a$ and $b$, that's just four entries: $K_{aa}, K_{ab}, K_{ba}, K_{bb}$. Those four numbers are the element stiffness matrix you derived last time:</p>
+<p lang="de">Das Integral über den Stab ist einfach die Summe der Integrale über die Elemente $\Omega_e$. Schau jetzt, welche Terme übrig bleiben. Eine Hutfunktion $N_i$ ist nur auf den Elementen ungleich null, die den Knoten $i$ berühren. Element $e$ trägt also <b>nur dann zu $K_{ij}$ bei, wenn beide Knoten $i$ und $j$ zu Element $e$ gehören</b>. Bei einem 2-Knoten-Element mit den Knoten $a$ und $b$ sind das nur vier Einträge: $K_{aa}, K_{ab}, K_{ba}, K_{bb}$. Diese vier Zahlen sind die Elementsteifigkeitsmatrix, die du letztes Mal hergeleitet hast:</p>
+
+<div class="eq">$$\mathbf{k}_e = k_e\begin{bmatrix} 1 & -1 \\ -1 & 1 \end{bmatrix}, \qquad k_e = \frac{(EA)_e}{h_e}.$$</div>
+
+<p lang="en">Each element may have its own $EA$ and its own length; that's how a stepped bar, or a tapered flange, enters the model. The element matrix is written with <b>local</b> node numbers 1 and 2. To place it in $\mathbf{K}$ you need to know which <b>global</b> node sits behind each local number. That lookup is the <b>connectivity table</b>:</p>
+<p lang="de">Jedes Element darf sein eigenes $EA$ und seine eigene Länge haben; so kommt ein abgesetzter Stab oder ein veränderlicher Querschnitt ins Modell. Die Elementmatrix ist mit <b>lokalen</b> Knotennummern 1 und 2 geschrieben. Um sie in $\mathbf{K}$ einzutragen, musst du wissen, welcher <b>globale</b> Knoten hinter jeder lokalen Nummer steht. Diese Zuordnung ist die <b>Konnektivitätstabelle</b>:</p>
+
+<div class="pair">
+  <div>
+    <h4><span lang="en">Connectivity table</span><span lang="de">Konnektivitätstabelle</span></h4>
+    <table class="small">
+      <thead><tr><th>e</th><th><span lang="en">local 1</span><span lang="de">lokal 1</span></th><th><span lang="en">local 2</span><span lang="de">lokal 2</span></th></tr></thead>
+      <tbody><tr><td>1</td><td>1</td><td>3</td></tr><tr><td>2</td><td>3</td><td>2</td></tr><tr><td>3</td><td>2</td><td>4</td></tr></tbody>
+    </table>
+  </div>
+  <div>
+    <h4><span lang="en">The same in a CalculiX deck</span><span lang="de">Dasselbe in einer CalculiX-Datei</span></h4>
+<pre style="margin:0">*ELEMENT, TYPE=T3D2, ELSET=Ebar
+1, 1, 3
+2, 3, 2
+3, 2, 4</pre>
+    <span class="small muted" lang="en">Element number, then its node numbers (<a href="https://www.dhondt.de/">ccx 2.24 manual</a>, §7.50).</span>
+    <span class="small muted" lang="de">Elementnummer, dann ihre Knotennummern (<a href="https://www.dhondt.de/">ccx-2.24-Handbuch</a>, §7.50).</span>
+  </div>
+</div>
+
+<p lang="en"><b>Assembly</b> is then a loop over elements that adds ("scatters") each $\mathbf{k}_e$ into the rows and columns of its global nodes:</p>
+<p lang="de">Die <b>Assemblierung</b> ist dann eine Schleife über die Elemente, die jedes $\mathbf{k}_e$ in die Zeilen und Spalten seiner globalen Knoten addiert:</p>
+
+<pre>for e in elements:
+    g = connectivity[e]          # e.g. [3, 2]: global numbers of local nodes 1, 2
+    for a in (0, 1):
+        for b in (0, 1):
+            K[g[a], g[b]] += k_e[a, b]
+        f[g[a]] += f_e[a]</pre>
+
+<p lang="en">That's the whole <b>direct stiffness method</b>. Engineers invented it in the 1950s by thinking of elements as springs. Galerkin explains <em>why</em> it's right: summing element matrices is just splitting one integral into pieces. (<a href="https://gov.wiley.com/WileyCDA/WileyTitle/productCd-0470035803,descCd-authorInfo.html">Fish &amp; Belytschko</a>, ch. 2 for springs, ch. 5 for the Galerkin view.)</p>
+<p lang="de">Das ist die ganze <b>direkte Steifigkeitsmethode</b>. Ingenieure haben sie in den 1950er-Jahren erfunden, indem sie Elemente als Federn betrachteten. Galerkin erklärt, <em>warum</em> sie stimmt: Elementmatrizen aufzusummieren heißt nur, ein Integral in Stücke zu zerlegen. (<a href="https://gov.wiley.com/WileyCDA/WileyTitle/productCd-0470035803,descCd-authorInfo.html">Fish &amp; Belytschko</a>, Kap. 2 für Federn, Kap. 5 für die Galerkin-Sicht.)</p>
+
+<h2><span class="num">2</span><span lang="en">Watch it happen</span><span lang="de">Schau zu, wie es passiert</span></h2>
+
+<p lang="en">A stepped bar with four elements, $k_e$ in MN/m (thick near the wall, thin at the tip). The node numbers come in the order a mesher might produce them, not left to right. Step through the elements and watch where each $\mathbf{k}_e$ lands.</p>
+<p lang="de">Ein abgesetzter Stab mit vier Elementen, $k_e$ in MN/m (dick an der Einspannung, dünn am Ende). Die Knotennummern kommen in der Reihenfolge, wie ein Vernetzer sie liefern könnte, nicht von links nach rechts. Geh die Elemente durch und beobachte, wo jedes $\mathbf{k}_e$ landet.</p>
+
+<div id="asm"></div>
+
+<div class="task">
+  <p lang="en"><b>Predict first, then click:</b></p>
+  <p lang="de"><b>Erst vorhersagen, dann klicken:</b></p>
+  <ol lang="en">
+    <li>Before pressing <em>Next</em> the second time: which four cells of $\mathbf{K}$ will element 2 touch? Which one already holds a value?</li>
+    <li>Press <em>All</em>. The diagonal entry of node 5 is 8. Which two springs does it add up, and why?</li>
+    <li>Switch to <em>left to right</em>. Did any entry's <em>value</em> change? What did change?</li>
+  </ol>
+  <ol lang="de">
+    <li>Vor dem zweiten Klick auf <em>Weiter</em>: Welche vier Zellen von $\mathbf{K}$ trifft Element 2? Welche davon hat schon einen Wert?</li>
+    <li>Klick auf <em>Alle</em>. Der Diagonaleintrag von Knoten 5 ist 8. Welche zwei Federn summiert er, und warum?</li>
+    <li>Wechsle zu <em>von links nach rechts</em>. Hat sich der <em>Wert</em> irgendeines Eintrags geändert? Was hat sich geändert?</li>
+  </ol>
+</div>
+
+<details class="predict">
+  <summary><span lang="en">What the numbering does, and why it matters in 3D</span><span lang="de">Was die Nummerierung bewirkt, und warum das in 3D zählt</span></summary>
+  <p lang="en">Renumbering only permutes rows and columns. The physics and the solution are the same. What changes is <em>where</em> the non-zeros sit: left-to-right numbering packs them into a band of half-width 1, the scattered numbering spreads them out to half-width 4. A diagonal entry is the sum of the stiffnesses of all elements meeting at that node (here $4+4$). An off-diagonal entry is non-zero only if two nodes share an element.</p>
+  <p lang="en">In 3D the effect is dramatic. In a regular C3D20R mesh a corner node touches 8 bricks, which together hold 81 nodes. So its 3 rows of $\mathbf{K}$ have at most $81 \times 3 = 243$ non-zeros, out of $3 \times 100\,000$ columns in a 100 000-node model. Sparse solvers store only the non-zeros and reorder the equations internally to keep fill-in small. That's lesson 09.</p>
+  <p lang="de">Umnummerieren vertauscht nur Zeilen und Spalten. Die Physik und die Lösung bleiben gleich. Es ändert sich, <em>wo</em> die Nicht-Null-Einträge stehen: Die Nummerierung von links nach rechts packt sie in ein Band der halben Breite 1, die verstreute Nummerierung zieht sie auf halbe Breite 4 auseinander. Ein Diagonaleintrag ist die Summe der Steifigkeiten aller Elemente, die an diesem Knoten zusammentreffen (hier $4+4$). Ein Nebendiagonaleintrag ist nur dann ungleich null, wenn zwei Knoten ein Element teilen.</p>
+  <p lang="de">In 3D ist der Effekt drastisch. In einem regelmäßigen C3D20R-Netz berührt ein Eckknoten 8 Hexaeder, die zusammen 81 Knoten haben. Seine 3 Zeilen von $\mathbf{K}$ haben also höchstens $81 \times 3 = 243$ Einträge ungleich null, bei $3 \times 100\,000$ Spalten in einem Modell mit 100 000 Knoten. Dünnbesetzte Löser speichern nur die Nicht-Null-Einträge und sortieren die Gleichungen intern um, damit wenig Fill-in entsteht. Das ist Lektion 09.</p>
+</details>
+
+<h2><span class="num">3</span><span lang="en">Your turn: assemble by hand</span><span lang="de">Du bist dran: von Hand assemblieren</span></h2>
+
+<p lang="en">The bar from the connectivity table above: three elements, nodes numbered 1, 3, 2, 4 from the wall to the tip. Element stiffnesses $k_1 = 4$, $k_2 = 2$, $k_3 = 1$ MN/m. Element 2 carries a uniform load $q = 6$ kN/m over its length $h_2 = 1$ m; the tip node 4 carries $F = 2$ kN.</p>
+<p lang="de">Der Stab aus der Konnektivitätstabelle oben: drei Elemente, Knoten von der Einspannung zum Ende mit 1, 3, 2, 4 nummeriert. Elementsteifigkeiten $k_1 = 4$, $k_2 = 2$, $k_3 = 1$ MN/m. Element 2 trägt eine konstante Streckenlast $q = 6$ kN/m über seine Länge $h_2 = 1$ m; am Endknoten 4 greift $F = 2$ kN an.</p>
+
+<svg viewBox="0 0 640 130" style="width:100%;height:auto" role="img" aria-label="Three-element stepped bar with nodes 1, 3, 2, 4">
+  <defs><marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#2f4fb5"/></marker></defs>
+  <line x1="60" y1="30" x2="60" y2="100" stroke="#18202b" stroke-width="2"/>
+  <g stroke="#98a2b3"><line x1="60" y1="35" x2="48" y2="47"/><line x1="60" y1="50" x2="48" y2="62"/><line x1="60" y1="65" x2="48" y2="77"/><line x1="60" y1="80" x2="48" y2="92"/><line x1="60" y1="95" x2="48" y2="107"/></g>
+  <rect x="60" y="51" width="160" height="28" fill="#eaeffb" stroke="#2f4fb5"/>
+  <rect x="220" y="56" width="160" height="18" fill="#eaeffb" stroke="#2f4fb5"/>
+  <rect x="380" y="60" width="160" height="10" fill="#eaeffb" stroke="#2f4fb5"/>
+  <g stroke="#2f4fb5" stroke-width="1.4" marker-end="url(#ah2)"><line x1="235" y1="42" x2="262" y2="42"/><line x1="285" y1="42" x2="312" y2="42"/><line x1="335" y1="42" x2="362" y2="42"/></g>
+  <text x="270" y="30" font-family="sans-serif" font-size="13" fill="#2f4fb5">q = 6 kN/m</text>
+  <line x1="540" y1="65" x2="600" y2="65" stroke="#d9822b" stroke-width="2.4" marker-end="url(#ah2)"/>
+  <text x="560" y="55" font-family="sans-serif" font-size="13" fill="#d9822b">F = 2 kN</text>
+  <g font-family="sans-serif" font-size="12" font-weight="700" text-anchor="middle">
+    <circle cx="60" cy="65" r="11" fill="#fff" stroke="#3a4554"/><text x="60" y="69">1</text>
+    <circle cx="220" cy="65" r="11" fill="#fff" stroke="#3a4554"/><text x="220" y="69">3</text>
+    <circle cx="380" cy="65" r="11" fill="#fff" stroke="#3a4554"/><text x="380" y="69">2</text>
+    <circle cx="540" cy="65" r="11" fill="#fff" stroke="#3a4554"/><text x="540" y="69">4</text>
+  </g>
+  <g font-family="sans-serif" font-size="12" fill="#667085" text-anchor="middle">
+    <text x="140" y="104">e1 · k = 4</text><text x="300" y="104">e2 · k = 2</text><text x="460" y="104">e3 · k = 1</text>
+  </g>
+</svg>
+
+<p lang="en"><b>Drill A.</b> Fill in the full $4\times4$ matrix $\mathbf{K}$ in MN/m, rows and columns in <em>global</em> order 1, 2, 3, 4. Empty cells count as 0. Work element by element, as in the widget.</p>
+<p lang="de"><b>Übung A.</b> Trag die volle $4\times4$-Matrix $\mathbf{K}$ in MN/m ein, Zeilen und Spalten in <em>globaler</em> Reihenfolge 1, 2, 3, 4. Leere Zellen zählen als 0. Arbeite Element für Element, wie im Widget.</p>
+
+<div id="drillK"></div>
+
+<p lang="en"><b>Drill B.</b> Now the load vector $\mathbf{f}$ in kN, without the support reaction. Remember the consistent load of a uniform $q$ from lesson 01.</p>
+<p lang="de"><b>Übung B.</b> Jetzt der Lastvektor $\mathbf{f}$ in kN, ohne Lagerreaktion. Denk an die konsistente Knotenlast einer konstanten Streckenlast aus Lektion 01.</p>
+
+<div id="drillF"></div>
+
+<details class="predict">
+  <summary><span lang="en">Stuck on Drill A? A hint, element by element</span><span lang="de">Hängst du bei Übung A? Ein Tipp, Element für Element</span></summary>
+  <p lang="en">e1 joins nodes 1 and 3: add $+4$ to $K_{11}$ and $K_{33}$, $-4$ to $K_{13}$ and $K_{31}$. e2 joins 3 and 2: $+2$ to $K_{33}$ and $K_{22}$, $-2$ to $K_{32}$ and $K_{23}$. e3 joins 2 and 4: $+1$ to $K_{22}$ and $K_{44}$, $-1$ to $K_{24}$ and $K_{42}$. Check: every row sums to zero. A free-floating bar can move as a rigid body without any force, and $\mathbf{K}\,[1,1,1,1]^T = \mathbf{0}$ says exactly that.</p>
+  <p lang="de">e1 verbindet die Knoten 1 und 3: $+4$ auf $K_{11}$ und $K_{33}$, $-4$ auf $K_{13}$ und $K_{31}$. e2 verbindet 3 und 2: $+2$ auf $K_{33}$ und $K_{22}$, $-2$ auf $K_{32}$ und $K_{23}$. e3 verbindet 2 und 4: $+1$ auf $K_{22}$ und $K_{44}$, $-1$ auf $K_{24}$ und $K_{42}$. Kontrolle: Jede Zeile summiert sich zu null. Ein frei schwebender Stab kann sich ohne Kraft als Starrkörper bewegen, und $\mathbf{K}\,[1,1,1,1]^T = \mathbf{0}$ sagt genau das.</p>
+</details>
+
+<h2><span class="num">4</span><span lang="en">Prescribed displacements, done properly</span><span lang="de">Vorgeschriebene Verschiebungen, richtig gemacht</span></h2>
+
+<p lang="en">In lesson 01 you dropped row and column 0 because $u_0 = 0$. That shortcut hides something. Take the same bar, remove the loads, keep node 1 fixed and <b>push the far support by $\bar u_4 = 2$ mm</b>: a bar clamped between two walls, one of which settles. Now two node values are prescribed, and one of them isn't zero.</p>
+<p lang="de">In Lektion 01 hast du Zeile und Spalte 0 gestrichen, weil $u_0 = 0$ war. Diese Abkürzung verdeckt etwas. Nimm denselben Stab, entferne die Lasten, halte Knoten 1 fest und <b>verschiebe das ferne Lager um $\bar u_4 = 2$ mm</b>: ein Stab, eingespannt zwischen zwei Wänden, von denen eine nachgibt. Jetzt sind zwei Knotenwerte vorgeschrieben, und einer davon ist nicht null.</p>
+
+<h3><span lang="en">Trial and test functions, once more</span><span lang="de">Ansatz- und Testfunktionen, noch einmal</span></h3>
+
+<p lang="en">Split the nodes into <b>free</b> ones (set $f$, here nodes 2 and 3) and <b>prescribed</b> ones (set $p$, nodes 1 and 4). The trial function must hit the prescribed values, so the known part is built in:</p>
+<p lang="de">Teile die Knoten in <b>freie</b> (Menge $f$, hier die Knoten 2 und 3) und <b>vorgeschriebene</b> (Menge $p$, Knoten 1 und 4). Die Ansatzfunktion muss die vorgeschriebenen Werte treffen, also wird der bekannte Anteil eingebaut:</p>
+
+<div class="eq">$$u_h(x) = \underbrace{\sum_{j\in f} N_j(x)\,u_j}_{\text{unknown}} + \underbrace{\sum_{p} N_p(x)\,\bar u_p}_{\text{known}}$$</div>
+
+<p lang="en">A virtual displacement is the difference between two admissible fields. Both have $u_4 = 2$ mm, so their difference has $w_4 = 2 - 2 = 0$. The test functions are built from the free hats only:</p>
+<p lang="de">Eine virtuelle Verschiebung ist die Differenz zweier zulässiger Felder. Beide haben $u_4 = 2$ mm, ihre Differenz hat also $w_4 = 2 - 2 = 0$. Die Testfunktionen werden nur aus den freien Hüten gebildet:</p>
+
+<div class="eq key">$$\boxed{w(x) = \sum_{i \in f} N_i(x)\,c_i \quad\Rightarrow\quad w = 0 \text{ at every prescribed node, whatever } \bar u \text{ is.}}$$</div>
+
+<p lang="en">That's the answer to the open question from last session: <b>$w(0) = 0$ even when $u(0) = 2$ mm</b>. The test function satisfies the <em>homogeneous</em> version of the essential condition. And because $w = 0$ there, the unknown support reaction never enters the equations you solve.</p>
+<p lang="de">Das ist die Antwort auf die offene Frage aus der letzten Sitzung: <b>$w(0) = 0$, auch wenn $u(0) = 2$ mm</b>. Die Testfunktion erfüllt die <em>homogene</em> Form der wesentlichen Randbedingung. Und weil dort $w = 0$ ist, taucht die unbekannte Lagerreaktion in den zu lösenden Gleichungen nie auf.</p>
+
+<h3><span lang="en">What happens to the matrix</span><span lang="de">Was mit der Matrix passiert</span></h3>
+
+<p lang="en">Choosing $w = N_i$ for each free node gives one equation per free node: the <em>rows</em> $f$ of $\mathbf{K}$. Sort the columns the same way and each row splits into a free part and a prescribed part:</p>
+<p lang="de">Die Wahl $w = N_i$ für jeden freien Knoten liefert eine Gleichung je freiem Knoten: die <em>Zeilen</em> $f$ von $\mathbf{K}$. Sortiert man die Spalten genauso, zerfällt jede Zeile in einen freien und einen vorgeschriebenen Teil:</p>
+
+<div class="eq">$$\begin{bmatrix} \mathbf{K}_{ff} & \mathbf{K}_{fp} \\ \mathbf{K}_{pf} & \mathbf{K}_{pp} \end{bmatrix}\begin{bmatrix} \mathbf{u}_f \\ \bar{\mathbf{u}}_p \end{bmatrix} = \begin{bmatrix} \mathbf{f}_f \\ \mathbf{f}_p + \mathbf{R}_p \end{bmatrix}$$</div>
+
+<div class="eq key">$$\boxed{\mathbf{K}_{ff}\,\mathbf{u}_f = \mathbf{f}_f - \mathbf{K}_{fp}\,\bar{\mathbf{u}}_p} \qquad \mathbf{R}_p = \mathbf{K}_{pf}\,\mathbf{u}_f + \mathbf{K}_{pp}\,\bar{\mathbf{u}}_p - \mathbf{f}_p$$</div>
+
+<p lang="en">So the 2 mm don't vanish: they move <b>to the right-hand side</b>, multiplied by the columns $\mathbf{K}_{fp}$. A prescribed displacement acts on the free nodes like a load. In lesson 01 you could drop column 0 only because it was multiplied by $\bar u_0 = 0$.</p>
+<p lang="de">Die 2 mm verschwinden also nicht: Sie wandern <b>auf die rechte Seite</b>, multipliziert mit den Spalten $\mathbf{K}_{fp}$. Eine vorgeschriebene Verschiebung wirkt auf die freien Knoten wie eine Last. In Lektion 01 durftest du Spalte 0 nur deshalb streichen, weil sie mit $\bar u_0 = 0$ multipliziert wurde.</p>
+
+<div class="pair">
+  <div>
+    <h4>$\mathbf{K}_{ff}$ <span class="muted small">(<span lang="en">rows/cols</span><span lang="de">Zeilen/Spalten</span> 2, 3)</span></h4>
+    $$\begin{bmatrix} 3 & -2 \\ -2 & 6 \end{bmatrix}$$
+  </div>
+  <div>
+    <h4>$\mathbf{K}_{fp}$ <span class="muted small">(<span lang="en">rows</span><span lang="de">Zeilen</span> 2, 3; <span lang="en">cols</span><span lang="de">Spalten</span> 1, 4)</span></h4>
+    $$\begin{bmatrix} 0 & -1 \\ -4 & 0 \end{bmatrix}$$
+  </div>
+</div>
+
+<p lang="en"><b>Drill C.</b> First the right-hand side $\mathbf{f}_f - \mathbf{K}_{fp}\,\bar{\mathbf{u}}_p$, with $\mathbf{f}_f = \mathbf{0}$ and $\bar{\mathbf{u}}_p = [0,\;2]^T$ mm. Units: MN/m × mm = kN.</p>
+<p lang="de"><b>Übung C.</b> Zuerst die rechte Seite $\mathbf{f}_f - \mathbf{K}_{fp}\,\bar{\mathbf{u}}_p$, mit $\mathbf{f}_f = \mathbf{0}$ und $\bar{\mathbf{u}}_p = [0,\;2]^T$ mm. Einheiten: MN/m × mm = kN.</p>
+
+<div id="drillRHS"></div>
+
+<p lang="en">Then solve the $2\times2$ system and get the reaction. Cross-check with what you know: three springs in series, $1/k = 1/4 + 1/2 + 1/1$.</p>
+<p lang="de">Dann löse das $2\times2$-System und bestimme die Lagerreaktion. Kontrolliere mit dem, was du kennst: drei Federn in Reihe, $1/k = 1/4 + 1/2 + 1/1$.</p>
+
+<div id="drillSolve"></div>
+
+<div class="why" data-label="What this means in CalculiX" data-label-de="Was das für CalculiX bedeutet">
+  <p lang="en">CalculiX makes the same split in its input format. A <b>homogeneous</b> <code>*BOUNDARY</code> (node, first DOF, last DOF) belongs before the first <code>*STEP</code>. An <b>inhomogeneous</b> one adds a fourth field, "actual magnitude of the prescribed displacement", and must sit between <code>*STEP</code> and <code>*END STEP</code> (<a href="https://www.dhondt.de/">ccx 2.24 manual</a>, §7.4.1–7.4.2). The support settlement of this bar, in a model in mm:</p>
+  <p lang="de">CalculiX macht dieselbe Unterscheidung im Eingabeformat. Ein <b>homogenes</b> <code>*BOUNDARY</code> (Knoten, erster FHG, letzter FHG) gehört vor den ersten <code>*STEP</code>. Ein <b>inhomogenes</b> hat ein viertes Feld, „actual magnitude of the prescribed displacement“, und muss zwischen <code>*STEP</code> und <code>*END STEP</code> stehen (<a href="https://www.dhondt.de/">ccx-2.24-Handbuch</a>, §7.4.1–7.4.2). Die Lagersenkung dieses Stabs, in einem Modell in mm:</p>
+<pre>*BOUNDARY
+1, 1, 3
+*STEP
+*STATIC
+*BOUNDARY
+4, 1, 1, 2.
+*END STEP</pre>
+  <p lang="en">The reactions you computed from the prescribed rows are what <code>*NODE PRINT</code> with <code>RF</code> reports.</p>
+  <p lang="de">Die Reaktionen, die du aus den vorgeschriebenen Zeilen berechnet hast, sind das, was <code>*NODE PRINT</code> mit <code>RF</code> ausgibt.</p>
+</div>
+
+<details class="predict">
+  <summary><span lang="en">Do real codes really cut the matrix apart like this?</span><span lang="de">Schneiden echte Programme die Matrix wirklich so auseinander?</span></summary>
+  <p lang="en">The equations they solve are always these, but the bookkeeping varies. Some codes number only the free DOFs from the start, so prescribed DOFs never get a row. Others keep the full matrix, move $\mathbf{K}_{fp}\bar{\mathbf{u}}_p$ to the right, then replace each prescribed row and column by a 1 on the diagonal and $\bar u_p$ on the right. A third option is a <b>penalty</b>: a very stiff spring to ground pulls the node to $\bar u_p$, accurate only approximately. Whichever trick is used, the result is the partitioned system above. (<a href="https://gov.wiley.com/WileyCDA/WileyTitle/productCd-0470035803,descCd-authorInfo.html">Fish &amp; Belytschko</a> discuss the partitioning and penalty approaches.)</p>
+  <p lang="de">Gelöst werden immer diese Gleichungen, aber die Buchführung unterscheidet sich. Manche Programme nummerieren von vornherein nur die freien Freiheitsgrade, sodass vorgeschriebene gar keine Zeile bekommen. Andere behalten die volle Matrix, bringen $\mathbf{K}_{fp}\bar{\mathbf{u}}_p$ nach rechts und ersetzen dann jede vorgeschriebene Zeile und Spalte durch eine 1 auf der Diagonale und $\bar u_p$ rechts. Eine dritte Möglichkeit ist ein <b>Penalty-Ansatz</b>: Eine sehr steife Feder gegen Grund zieht den Knoten auf $\bar u_p$, das ist nur näherungsweise genau. Welcher Trick auch benutzt wird, das Ergebnis ist das partitionierte System oben. (<a href="https://gov.wiley.com/WileyCDA/WileyTitle/productCd-0470035803,descCd-authorInfo.html">Fish &amp; Belytschko</a> behandeln Partitionierung und Penalty-Verfahren.)</p>
+</details>
+
+<details class="extra">
+  <summary><span lang="en">Optional: the whole lesson in 20 lines of NumPy</span><span lang="de">Optional: die ganze Lektion in 20 Zeilen NumPy</span></summary>
+<pre>import numpy as np
+
+conn = [(1, 3), (3, 2), (2, 4)]          # *ELEMENT lines, 1-based
+k = [4.0, 2.0, 1.0]                      # MN/m
+K = np.zeros((4, 4))
+for (a, b), ke in zip(conn, k):
+    g = [a - 1, b - 1]
+    K[np.ix_(g, g)] += ke * np.array([[1, -1], [-1, 1]])
+
+f = np.zeros(4)                          # no loads in the settlement case
+free, pres = [1, 2], [0, 3]              # nodes 2, 3 free; 1, 4 prescribed
+u_bar = np.array([0.0, 2.0])             # mm
+
+u = np.zeros(4)
+u[pres] = u_bar
+rhs = f[free] - K[np.ix_(free, pres)] @ u_bar
+u[free] = np.linalg.solve(K[np.ix_(free, free)], rhs)
+R = K[pres] @ u - f[pres]                # kN
+print(K, u, R, sep="\n")</pre>
+</details>
+
+<h2><span class="num">5</span><span lang="en">Check yourself</span><span lang="de">Teste dich</span></h2>
+
+<p lang="en">From memory, without scrolling up. Some questions reach back to lesson 01 on purpose.</p>
+<p lang="de">Aus dem Gedächtnis, ohne nach oben zu scrollen. Einige Fragen greifen absichtlich auf Lektion 01 zurück.</p>
+
+<div id="quiz"></div>
+
+<h2><span class="num">6</span><span lang="en">Go deeper</span><span lang="de">Weiter vertiefen</span></h2>
+
+<div class="sources">
+  <div class="source">
+    <span class="tag read"><span lang="en">Read</span><span lang="de">Lesen</span></span>
+    <span class="title"><a href="https://gov.wiley.com/WileyCDA/WileyTitle/productCd-0470035803,descCd-authorInfo.html">Fish &amp; Belytschko · A First Course in Finite Elements, ch. 2</a></span>
+    <p lang="en">Primary source for this lesson. Chapter 2 builds the direct stiffness method from springs and bars, with connectivity (gather/scatter) and prescribed displacements, at exactly this level. Chapter 5 then shows it is Galerkin in disguise.</p>
+    <p lang="de">Hauptquelle für diese Lektion (Englisch). Kapitel 2 baut die direkte Steifigkeitsmethode aus Federn und Stäben auf, mit Konnektivität (Gather/Scatter) und vorgeschriebenen Verschiebungen, genau auf diesem Niveau. Kapitel 5 zeigt dann, dass dahinter Galerkin steckt.</p>
+  </div>
+  <div class="source">
+    <span class="tag"><span lang="en">Watch</span><span lang="de">Video</span></span>
+    <span class="title"><a href="https://open.umich.edu/find/open-educational-resources/engineering/introduction-finite-element-methods">Garikipati · Introduction to Finite Element Methods</a></span>
+    <p lang="en">In the unit on 1D linear elements, watch the lectures on assembly and on Dirichlet boundary conditions. He handles non-zero Dirichlet data by moving it to the right-hand side, just as here.</p>
+    <p lang="de">Schau in der Einheit zu linearen 1D-Elementen die Vorlesungen zur Assemblierung und zu Dirichlet-Randbedingungen (Englisch). Nichtnull-Dirichlet-Werte bringt er wie hier auf die rechte Seite.</p>
+  </div>
+  <div class="source">
+    <span class="tag ref"><span lang="en">Keep</span><span lang="de">Merken</span></span>
+    <span class="title"><a href="../reference/assembly.html"><span lang="en">Cheat sheet · Assembly and boundary conditions</span><span lang="de">Spickzettel · Assemblierung und Randbedingungen</span></a></span>
+    <p lang="en">Connectivity, the assembly loop, the partitioned system and the ccx cards on one printable page.</p>
+    <p lang="de">Konnektivität, Assemblierungsschleife, partitioniertes System und die ccx-Karten auf einer druckbaren Seite.</p>
+  </div>
+</div>
+
+<div class="note" data-label="Ask your teacher" data-label-de="Frag deinen Lehrer">
+  <p lang="en"><b>Stuck, or curious?</b> Ask me in the terminal. For example: <em>"What does $\mathbf{K}$ look like for a beam element with rotations?"</em>, <em>"Why is $\mathbf{K}$ singular before I apply supports?"</em> or <em>"How does ccx treat a <code>*BOUNDARY</code> on a node that also has a <code>*CLOAD</code>?"</em> And tell me your drill results: they decide lesson 03.</p>
+  <p lang="de"><b>Hängst du fest oder bist neugierig?</b> Frag mich im Terminal. Zum Beispiel: <em>„Wie sieht $\mathbf{K}$ für ein Balkenelement mit Verdrehungen aus?“</em>, <em>„Warum ist $\mathbf{K}$ singulär, bevor ich Lager setze?“</em> oder <em>„Was macht ccx mit einem Knoten, der <code>*BOUNDARY</code> und <code>*CLOAD</code> zugleich hat?“</em> Und erzähl mir deine Ergebnisse aus den Übungen: Sie bestimmen Lektion 03.</p>
+</div>
+
+</main>
+
+<footer class="wrap">
+  <nav>
+    <a href="0001-bar-weak-form.html"><span lang="en">← 01 · The bar that is exact at its nodes</span><span lang="de">← 01 · Der Stab, der an den Knoten exakt ist</span></a>
+    <span class="muted"><span lang="en">Next: 03 · Error and convergence (coming)</span><span lang="de">Als Nächstes: 03 · Fehler und Konvergenz (in Arbeit)</span></span>
+  </nav>
+</footer>
+
+<script>
+Quiz.mount("#warmup", [
+  {
+    kind: "number",
+    prompt: {
+      en: "Uniform $q = 4$ kN/m, linear elements of length $h = 0.5$ m. What consistent load lands on an <em>interior</em> node, shared by two elements, in kN?",
+      de: "Konstante Streckenlast $q = 4$ kN/m, lineare Elemente der Länge $h = 0{,}5$ m. Welche konsistente Knotenlast landet auf einem <em>inneren</em> Knoten, den zwei Elemente teilen, in kN?",
+    },
+    answer: 2, unit: "kN",
+    explain: {
+      en: "Each element gives $qh/2 = 1$ kN to each of its nodes; an interior node collects it from two elements. That collecting is assembly.",
+      de: "Jedes Element gibt $qh/2 = 1$ kN an jeden seiner Knoten; ein innerer Knoten sammelt das von zwei Elementen ein. Dieses Einsammeln ist die Assemblierung.",
+    },
+  },
+  {
+    kind: "choice",
+    prompt: {
+      en: "The weak form contains only first derivatives of $u$. What does that allow?",
+      de: "Die schwache Form enthält nur erste Ableitungen von $u$. Was erlaubt das?",
+    },
+    options: [
+      { en: "Point loads at every node", de: "Einzellasten an jedem Knoten" },
+      { en: "Exact stresses in each element", de: "Exakte Spannungen in jedem Element" },
+      { en: "Kinks in $u_h$ at the nodes", de: "Knicke in $u_h$ an den Knoten" },
+      { en: "Skipping the essential conditions", de: "Wesentliche Randbedingungen weglassen" },
+    ],
+    answer: 2,
+    explain: {
+      en: "Piecewise-linear hats have a jumping but integrable derivative. That's why we can build $u_h$ element by element.",
+      de: "Stückweise lineare Hüte haben eine springende, aber integrierbare Ableitung. Deshalb können wir $u_h$ elementweise aufbauen.",
+    },
+  },
+]);
+
+Assembly.mount("#asm", {
+  elements: [{ k: 4 }, { k: 4 }, { k: 2 }, { k: 1 }],
+  numberings: [
+    { label: { en: "As a mesher might number", de: "Wie ein Vernetzer nummeriert" }, nodes: [3, 5, 1, 4, 2] },
+    { label: { en: "Left to right", de: "Von links nach rechts" }, nodes: [1, 2, 3, 4, 5] },
+  ],
+  unit: "MN/m",
+});
+
+const nodes4 = ["1", "2", "3", "4"];
+MatrixDrill.mount("#drillK", {
+  answer: [
+    [4, 0, -4, 0],
+    [0, 3, -2, -1],
+    [-4, -2, 6, 0],
+    [0, -1, 0, 1],
+  ],
+  rowLabels: nodes4, colLabels: nodes4,
+  unit: { en: "K in MN/m · rows and columns: global nodes 1–4", de: "K in MN/m · Zeilen und Spalten: globale Knoten 1–4" },
+});
+
+MatrixDrill.mount("#drillF", {
+  answer: [[0], [3], [3], [2]],
+  rowLabels: nodes4, colLabels: ["f"],
+  unit: { en: "f in kN, without the reaction at node 1", de: "f in kN, ohne die Lagerreaktion an Knoten 1" },
+});
+
+MatrixDrill.mount("#drillRHS", {
+  answer: [[2], [0]],
+  rowLabels: ["2", "3"], colLabels: ["rhs"],
+  unit: { en: "in kN, rows: free nodes 2 and 3", de: "in kN, Zeilen: freie Knoten 2 und 3" },
+});
+
+Quiz.mount("#drillSolve", [
+  {
+    kind: "number",
+    prompt: {
+      en: "Solve $\\begin{bmatrix} 3 & -2 \\\\ -2 & 6 \\end{bmatrix}\\begin{bmatrix} u_2 \\\\ u_3 \\end{bmatrix} = \\begin{bmatrix} 2 \\\\ 0 \\end{bmatrix}$. What is $u_3$, in mm? (Node 3 is next to the wall.)",
+      de: "Löse $\\begin{bmatrix} 3 & -2 \\\\ -2 & 6 \\end{bmatrix}\\begin{bmatrix} u_2 \\\\ u_3 \\end{bmatrix} = \\begin{bmatrix} 2 \\\\ 0 \\end{bmatrix}$. Wie groß ist $u_3$, in mm? (Knoten 3 liegt neben der Einspannung.)",
+    },
+    answer: 0.2857, unit: "mm",
+    explain: {
+      en: "Row 2 gives $u_2 = 3u_3$; insert in row 1: $9u_3 - 2u_3 = 2$, so $u_3 = 2/7$.",
+      de: "Zeile 2 liefert $u_2 = 3u_3$; in Zeile 1 eingesetzt: $9u_3 - 2u_3 = 2$, also $u_3 = 2/7$.",
+    },
+  },
+  {
+    kind: "number",
+    prompt: { en: "And $u_2$, in mm?", de: "Und $u_2$, in mm?" },
+    answer: 0.8571, unit: "mm",
+    explain: { en: "$u_2 = 3u_3 = 6/7$ mm.", de: "$u_2 = 3u_3 = 6/7$ mm." },
+  },
+  {
+    kind: "number",
+    prompt: {
+      en: "Reaction at the moving support, $R_4 = K_{42}u_2 + K_{44}\\bar u_4$, in kN?",
+      de: "Lagerreaktion am verschobenen Lager, $R_4 = K_{42}u_2 + K_{44}\\bar u_4$, in kN?",
+    },
+    answer: 1.1429, unit: "kN",
+    explain: {
+      en: "$-1 \\cdot 0.857 + 1 \\cdot 2 = 1.143$ kN. Springs in series: $k = 1/1.75 = 0.571$ MN/m, times 2 mm, the same. $R_1 = -1.143$ kN: the two reactions balance.",
+      de: "$-1 \\cdot 0{,}857 + 1 \\cdot 2 = 1{,}143$ kN. Federn in Reihe: $k = 1/1{,}75 = 0{,}571$ MN/m, mal 2 mm, dasselbe. $R_1 = -1{,}143$ kN: Die beiden Reaktionen halten sich das Gleichgewicht.",
+    },
+  },
+]);
+
+Quiz.mount("#quiz", [
+  {
+    kind: "choice",
+    prompt: {
+      en: "When is the global entry $K_{ij}$ (with $i \\ne j$) non-zero?",
+      de: "Wann ist der globale Eintrag $K_{ij}$ (mit $i \\ne j$) ungleich null?",
+    },
+    options: [
+      { en: "When nodes $i$, $j$ are neighbours in numbering", de: "Wenn $i$, $j$ in der Nummerierung benachbart sind" },
+      { en: "When nodes $i$, $j$ belong to one element", de: "Wenn $i$, $j$ zu einem Element gehören" },
+      { en: "When nodes $i$, $j$ carry an external load", de: "Wenn an $i$, $j$ eine äußere Last angreift" },
+      { en: "When nodes $i$, $j$ have equal stiffness values", de: "Wenn $i$, $j$ gleiche Steifigkeitswerte haben" },
+    ],
+    answer: 1,
+    explain: {
+      en: "Hat functions overlap only on shared elements. Numbering affects where the entry sits, not whether it exists.",
+      de: "Hutfunktionen überlappen nur auf gemeinsamen Elementen. Die Nummerierung bestimmt, wo der Eintrag steht, nicht ob es ihn gibt.",
+    },
+  },
+  {
+    kind: "number",
+    prompt: {
+      en: "A node joins two bar elements with $k = 5$ and $k = 3$ MN/m. What is its diagonal entry in $\\mathbf{K}$, in MN/m?",
+      de: "Ein Knoten verbindet zwei Stabelemente mit $k = 5$ und $k = 3$ MN/m. Wie groß ist sein Diagonaleintrag in $\\mathbf{K}$, in MN/m?",
+    },
+    answer: 8, unit: "MN/m",
+    explain: { en: "Diagonal entries collect every element at that node: $5 + 3$.", de: "Diagonaleinträge sammeln alle Elemente an diesem Knoten: $5 + 3$." },
+  },
+  {
+    kind: "choice",
+    prompt: {
+      en: "You renumber all nodes of a mesh. What changes?",
+      de: "Du nummerierst alle Knoten eines Netzes um. Was ändert sich?",
+    },
+    options: [
+      { en: "The displacements at the nodes", de: "Die Verschiebungen an den Knoten" },
+      { en: "The values of the diagonal entries", de: "Die Werte der Diagonaleinträge" },
+      { en: "The positions of non-zero entries", de: "Die Lage der Einträge ungleich null" },
+      { en: "The number of the unknowns", de: "Die Anzahl der Unbekannten" },
+    ],
+    answer: 2,
+    explain: {
+      en: "Renumbering permutes rows and columns: same physics, different band structure.",
+      de: "Umnummerieren vertauscht Zeilen und Spalten: gleiche Physik, andere Bandstruktur.",
+    },
+  },
+  {
+    kind: "number",
+    prompt: {
+      en: "A support settles by $\\bar u = 2$ mm. What value does the test function $w$ have at that node, in mm?",
+      de: "Ein Lager senkt sich um $\\bar u = 2$ mm. Welchen Wert hat die Testfunktion $w$ an diesem Knoten, in mm?",
+    },
+    answer: 0, unit: "mm",
+    explain: {
+      en: "$w$ is the difference of two admissible fields, both equal to 2 mm there. The 2 mm live in $u_h$, not in $w$.",
+      de: "$w$ ist die Differenz zweier zulässiger Felder, die dort beide 2 mm sind. Die 2 mm stecken in $u_h$, nicht in $w$.",
+    },
+  },
+  {
+    kind: "choice",
+    prompt: {
+      en: "In $\\mathbf{K}_{ff}\\mathbf{u}_f = \\mathbf{f}_f - \\mathbf{K}_{fp}\\bar{\\mathbf{u}}_p$, how does a prescribed displacement act on the free nodes?",
+      de: "Wie wirkt eine vorgeschriebene Verschiebung in $\\mathbf{K}_{ff}\\mathbf{u}_f = \\mathbf{f}_f - \\mathbf{K}_{fp}\\bar{\\mathbf{u}}_p$ auf die freien Knoten?",
+    },
+    options: [
+      { en: "Like an extra stiffness term", de: "Wie ein zusätzlicher Steifigkeitsterm" },
+      { en: "Like an additional applied load", de: "Wie eine zusätzliche äußere Last" },
+      { en: "Like an extra unknown value", de: "Wie eine zusätzliche Unbekannte" },
+      { en: "Not at all, it is dropped", de: "Gar nicht, sie wird gestrichen" },
+    ],
+    answer: 1,
+    explain: {
+      en: "$-\\mathbf{K}_{fp}\\bar{\\mathbf{u}}_p$ sits on the right-hand side, next to the loads.",
+      de: "$-\\mathbf{K}_{fp}\\bar{\\mathbf{u}}_p$ steht auf der rechten Seite, neben den Lasten.",
+    },
+  },
+  {
+    kind: "number",
+    prompt: {
+      en: "One element, $k = 5$ MN/m. Node 1 fixed, node 2 pushed by $\\bar u_2 = 3$ mm. Reaction at node 2, in kN?",
+      de: "Ein Element, $k = 5$ MN/m. Knoten 1 fest, Knoten 2 um $\\bar u_2 = 3$ mm verschoben. Lagerreaktion an Knoten 2, in kN?",
+    },
+    answer: 15, unit: "kN",
+    explain: {
+      en: "No free nodes at all: $R_2 = K_{21}\\cdot 0 + K_{22}\\cdot 3 = 15$ kN.",
+      de: "Gar keine freien Knoten: $R_2 = K_{21}\\cdot 0 + K_{22}\\cdot 3 = 15$ kN.",
+    },
+  },
+  {
+    kind: "choice",
+    prompt: {
+      en: "Where must a CalculiX <code>*BOUNDARY</code> with a non-zero magnitude go?",
+      de: "Wo muss ein CalculiX-<code>*BOUNDARY</code> mit einem Wert ungleich null stehen?",
+    },
+    options: [
+      { en: "Before the first <code>*STEP</code> card", de: "Vor der ersten <code>*STEP</code>-Karte" },
+      { en: "Directly after the <code>*NODE</code> block", de: "Direkt nach dem <code>*NODE</code>-Block" },
+      { en: "After the <code>*END STEP</code> card", de: "Nach der <code>*END STEP</code>-Karte" },
+      { en: "Between <code>*STEP</code> and <code>*END STEP</code>", de: "Zwischen <code>*STEP</code> und <code>*END STEP</code>" },
+    ],
+    answer: 3,
+    explain: {
+      en: "ccx manual §7.4.2: inhomogeneous conditions only inside a step. Homogeneous ones (§7.4.1) go before the first step.",
+      de: "ccx-Handbuch §7.4.2: inhomogene Randbedingungen nur innerhalb eines Steps. Homogene (§7.4.1) gehören vor den ersten Step.",
+    },
+  },
+  {
+    kind: "choice",
+    prompt: {
+      en: "Lesson 01: uniform load, linear elements. You double the number of elements. The error in the wall force…",
+      de: "Lektion 01: konstante Last, lineare Elemente. Du verdoppelst die Elementzahl. Der Fehler der Kraft an der Einspannung…",
+    },
+    options: [
+      { en: "…stays the same", de: "…bleibt gleich" },
+      { en: "…drops to zero", de: "…wird zu null" },
+      { en: "…is cut in half", de: "…halbiert sich" },
+      { en: "…falls to a quarter", de: "…viertelt sich" },
+    ],
+    answer: 2,
+    explain: { en: "Wall-force error $= qh/2$: first order in $h$. Lesson 03 picks this up.", de: "Fehler an der Einspannung $= qh/2$: erster Ordnung in $h$. Lektion 03 knüpft hier an." },
+  },
+]);
+</script>
+</body>
+</html>

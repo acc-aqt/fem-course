@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reference · Assembly and boundary conditions</title>
+<script src="../assets/i18n.js?v=5"></script>
+<link rel="stylesheet" href="../assets/style.css?v=5">
+<script src="../assets/math.js?v=5"></script>
+<script src="../assets/layout.js?v=5" defer></script>
+</head>
+<body data-title="Reference · Assembly and boundary conditions" data-title-de="Spickzettel · Assemblierung und Randbedingungen">
+
+<header class="hero"><div class="wrap">
+  <div class="kicker"><span lang="en">Reference sheet · from <a href="../lessons/0002-assembly-and-boundary-conditions.html">lesson 02</a></span><span lang="de">Spickzettel · aus <a href="../lessons/0002-assembly-and-boundary-conditions.html">Lektion 02</a></span></div>
+  <h1><span lang="en">Assembly and boundary conditions</span><span lang="de">Assemblierung und Randbedingungen</span></h1>
+</div></header>
+
+<main class="wrap">
+<div class="ref-grid">
+
+<div class="card-ref wide">
+  <h3><span lang="en">Why assembly works</span><span lang="de">Warum Assemblierung funktioniert</span></h3>
+  <div class="eq">$$K_{ij} = \int_0^L N_i'\,EA\,N_j'\,dx = \sum_e \int_{\Omega_e} N_i'\,EA\,N_j'\,dx$$</div>
+  <p class="small"><span lang="en">Element $e$ contributes to $K_{ij}$ only if nodes $i$ and $j$ both belong to it. Direct stiffness method = Galerkin, integral split into elements.</span><span lang="de">Element $e$ trägt nur zu $K_{ij}$ bei, wenn die Knoten $i$ und $j$ beide dazugehören. Direkte Steifigkeitsmethode = Galerkin, Integral in Elemente zerlegt.</span></p>
+</div>
+
+<div class="card-ref">
+  <h3><span lang="en">Connectivity → scatter-add</span><span lang="de">Konnektivität → Scatter-Add</span></h3>
+<pre style="font-size:0.8rem">for e in elements:
+    g = conn[e]      # global nodes
+    K[g, g] += k_e   # 2×2 block
+    f[g]    += f_e</pre>
+  <p class="small"><span lang="en">ccx: each <code>*ELEMENT</code> line = element number, then its nodes (manual §7.50).</span><span lang="de">ccx: jede <code>*ELEMENT</code>-Zeile = Elementnummer, dann ihre Knoten (Handbuch §7.50).</span></p>
+</div>
+
+<div class="card-ref">
+  <h3><span lang="en">Properties of K</span><span lang="de">Eigenschaften von K</span></h3>
+  <ul class="small" lang="en">
+    <li>Diagonal $K_{ii}$ = sum of element stiffnesses at node $i$.</li>
+    <li>$K_{ij} \ne 0$ only if $i$, $j$ share an element → sparse.</li>
+    <li>Symmetric; rows sum to 0 before supports (rigid-body motion) → singular until supported.</li>
+    <li>Renumbering permutes rows/cols: same solution, different bandwidth.</li>
+    <li>C3D20R, regular mesh: a corner node couples to ≤ 81 nodes.</li>
+  </ul>
+  <ul class="small" lang="de">
+    <li>Diagonale $K_{ii}$ = Summe der Elementsteifigkeiten am Knoten $i$.</li>
+    <li>$K_{ij} \ne 0$ nur, wenn $i$, $j$ ein Element teilen → dünnbesetzt.</li>
+    <li>Symmetrisch; Zeilensummen 0 vor dem Lagern (Starrkörperbewegung) → singulär, bis gelagert.</li>
+    <li>Umnummerieren vertauscht Zeilen/Spalten: gleiche Lösung, andere Bandbreite.</li>
+    <li>C3D20R, regelmäßiges Netz: ein Eckknoten koppelt an ≤ 81 Knoten.</li>
+  </ul>
+</div>
+
+<div class="card-ref wide">
+  <h3><span lang="en">Prescribed displacements (essential BCs)</span><span lang="de">Vorgeschriebene Verschiebungen (wesentliche RB)</span></h3>
+  <div class="eq">$$u_h = \sum_{j\in f} N_j u_j + \sum_p N_p \bar u_p, \qquad w = \sum_{i\in f} N_i c_i \;\Rightarrow\; w = 0 \text{ at prescribed nodes, also for } \bar u \ne 0$$</div>
+  <div class="eq">$$\mathbf{K}_{ff}\,\mathbf{u}_f = \mathbf{f}_f - \mathbf{K}_{fp}\,\bar{\mathbf{u}}_p, \qquad \mathbf{R}_p = \mathbf{K}_{pf}\,\mathbf{u}_f + \mathbf{K}_{pp}\,\bar{\mathbf{u}}_p - \mathbf{f}_p$$</div>
+  <p class="small"><span lang="en">A prescribed displacement acts like a load on the free nodes. Dropping the column is only allowed when $\bar u = 0$. Implementations: eliminate rows (as here), 1-on-diagonal, or penalty spring.</span><span lang="de">Eine vorgeschriebene Verschiebung wirkt auf die freien Knoten wie eine Last. Die Spalte streichen ist nur bei $\bar u = 0$ erlaubt. Umsetzungen: Zeilen eliminieren (wie hier), 1 auf die Diagonale, oder Penalty-Feder.</span></p>
+</div>
+
+<div class="card-ref wide">
+  <h3><span lang="en">In CalculiX (manual §7.4)</span><span lang="de">In CalculiX (Handbuch §7.4)</span></h3>
+  <table class="small">
+    <thead><tr><th></th><th><span lang="en">Data line</span><span lang="de">Datenzeile</span></th><th><span lang="en">Where</span><span lang="de">Wo</span></th></tr></thead>
+    <tbody>
+      <tr><td><span lang="en">Homogeneous (fixed)</span><span lang="de">Homogen (fest)</span></td><td><code>node, first DOF, last DOF</code></td><td><span lang="en">before the first <code>*STEP</code></span><span lang="de">vor dem ersten <code>*STEP</code></span></td></tr>
+      <tr><td><span lang="en">Inhomogeneous (prescribed)</span><span lang="de">Inhomogen (vorgeschrieben)</span></td><td><code>node, first DOF, last DOF, magnitude</code></td><td><span lang="en">between <code>*STEP</code> and <code>*END STEP</code></span><span lang="de">zwischen <code>*STEP</code> und <code>*END STEP</code></span></td></tr>
+    </tbody>
+  </table>
+  <p class="small"><span lang="en">Reactions $\mathbf{R}_p$: <code>*NODE PRINT</code> with <code>RF</code>.</span><span lang="de">Reaktionen $\mathbf{R}_p$: <code>*NODE PRINT</code> mit <code>RF</code>.</span></p>
+</div>
+
+</div>
+</main>
+
+<footer class="wrap"><nav><a href="../index.html"><span lang="en">← Course home</span><span lang="de">← Kursübersicht</span></a><a href="../lessons/0002-assembly-and-boundary-conditions.html"><span lang="en">Lesson 02 →</span><span lang="de">Lektion 02 →</span></a></nav></footer>
+</body>
+</html>

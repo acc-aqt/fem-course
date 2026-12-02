@@ -15,7 +15,7 @@
 - [Book: J. Bonet & R.D. Wood, _Nonlinear Continuum Mechanics for Finite Element Analysis_ (Cambridge, 2nd ed. 2008)](https://www.cambridge.org/core/books/nonlinear-continuum-mechanics-for-finite-element-analysis/introduction/240D572E9803A455AA21CBA8AC290409)
   The standard bridge from continuum mechanics to nonlinear FE, with the FLagSHyP code. Use for: kinematics (F, strain measures), hyperelasticity, linearisation, Newton.
 - [Manual: G. Dhondt, _CalculiX CrunchiX User's Manual_ (dhondt.de)](https://www.dhondt.de/)
-  The source of truth for what ccx does: element types, integration, *DYNAMIC, materials. Use for: tying every lesson back to a ccx card.
+  The source of truth for what ccx does: element types, integration, *DYNAMIC, materials. Current release 2.24 (PDF: https://www.dhondt.de/ccx_2.24.pdf); cite section numbers from that version. Use for: tying every lesson back to a ccx card.
 - [Paper: I. Hlaváček & M. Křížek, "On exact results in the finite element method", Appl. Math. 46 (2001)](https://dml.cz/handle/10338.dmlcz/134478)
   Proof that 1D FE solutions are exact at the nodes for suitable shape functions. Use for: lesson 1's "nodal exactness" claim.
 - [Lecture notes: C. Felippa, _Introduction to Finite Element Methods_ (CU Boulder ASEN 5007)](https://www.colorado.edu/aerospace/sites/default/files/attached-files/asen_5007_felippa.pdf)
@@ -31,6 +31,8 @@
   Long-running forum of practising engineers. Use for: modelling practice, mesh quality, interpreting stresses.
 
 ## Gaps
+
+- Garikipati's individual lecture titles are unverified (the Open.Michigan page refused the automated fetch); cite the unit, not exact titles.
 
 - No verified free, current host for Felippa's IFEM notes.
 - No single trusted source yet for explicit-dynamics stability (Δt_crit) at the CalculiX level; check Hughes ch. 9 and the ccx manual before that lesson.

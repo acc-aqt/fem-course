@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>FEM from the inside · a course</title>
-<script src="assets/i18n.js?v=4"></script>
-<link rel="stylesheet" href="assets/style.css?v=4">
-<script src="assets/layout.js?v=4" defer></script>
+<script src="assets/i18n.js?v=5"></script>
+<link rel="stylesheet" href="assets/style.css?v=5">
+<script src="assets/layout.js?v=5" defer></script>
 </head>
 <body data-title="FEM from the inside · Course home" data-title-de="FEM von innen · Kursübersicht">
 
@@ -38,7 +38,12 @@
     <span class="d"><span lang="en">Strong form → weak form (virtual work) → Galerkin → stiffness matrix. Live 1D solver.</span><span lang="de">Starke Form → schwache Form (virtuelle Arbeit) → Galerkin → Steifigkeitsmatrix. Live-Löser in 1D.</span></span>
     <span class="cta"><span lang="en">Start lesson →</span><span lang="de">Lektion starten →</span></span>
   </a>
-  <div class="lesson-card planned"><span class="no">02 <span class="status"><span lang="en">Planned</span><span lang="de">Geplant</span></span></span><span class="t"><span lang="en">Element matrices and assembly</span><span lang="de">Elementmatrizen und Assemblierung</span></span><span class="d"><span lang="en">The direct stiffness method seen through Galerkin; connectivity and sparsity.</span><span lang="de">Die direkte Steifigkeitsmethode aus Galerkin-Sicht; Konnektivität und Dünnbesetztheit.</span></span></div>
+  <a class="lesson-card" href="lessons/0002-assembly-and-boundary-conditions.html">
+    <span class="no">02 <span class="status"><span lang="en">Ready</span><span lang="de">Bereit</span></span></span>
+    <span class="t"><span lang="en">Assembly, and where a support settlement goes</span><span lang="de">Assemblierung, und wohin eine Lagersenkung wandert</span></span>
+    <span class="d"><span lang="en">Connectivity, the direct stiffness method seen through Galerkin, sparsity, prescribed displacements. Three in-browser drills.</span><span lang="de">Konnektivität, die direkte Steifigkeitsmethode aus Galerkin-Sicht, Dünnbesetztheit, vorgeschriebene Verschiebungen. Drei Übungen im Browser.</span></span>
+    <span class="cta"><span lang="en">Start lesson →</span><span lang="de">Lektion starten →</span></span>
+  </a>
   <div class="lesson-card planned"><span class="no">03 <span class="status"><span lang="en">Planned</span><span lang="de">Geplant</span></span></span><span class="t"><span lang="en">Error and convergence</span><span lang="de">Fehler und Konvergenz</span></span><span class="d"><span lang="en">Why stresses converge more slowly than displacements; reading coarse/medium/fine tables.</span><span lang="de">Warum Spannungen langsamer konvergieren als Verschiebungen; Tabellen grob/mittel/fein lesen.</span></span></div>
   <div class="lesson-card planned"><span class="no">04 <span class="status"><span lang="en">Planned</span><span lang="de">Geplant</span></span></span><span class="t"><span lang="en">Quadratic elements and Gauss quadrature</span><span lang="de">Quadratische Elemente und Gauß-Quadratur</span></span><span class="d"><span lang="en">Higher-order shape functions, numerical integration.</span><span lang="de">Formfunktionen höherer Ordnung, numerische Integration.</span></span></div>
 </div>
@@ -75,6 +80,12 @@
   <a class="lesson-card" href="reference/1d-bar.html">
     <span class="no"><span lang="en">From lesson 01</span><span lang="de">Aus Lektion 01</span> <span class="status"><span lang="en">Printable</span><span lang="de">Druckbar</span></span></span>
     <span class="t"><span lang="en">1D bar: weak form and element matrices</span><span lang="de">1D-Stab: schwache Form und Elementmatrizen</span></span>
+    <span class="cta"><span lang="en">Open →</span><span lang="de">Öffnen →</span></span>
+  </a>
+  <a class="lesson-card" href="reference/assembly.html">
+    <span class="no"><span lang="en">From lesson 02</span><span lang="de">Aus Lektion 02</span> <span class="status"><span lang="en">Printable</span><span lang="de">Druckbar</span></span></span>
+    <span class="t"><span lang="en">Assembly and boundary conditions</span><span lang="de">Assemblierung und Randbedingungen</span></span>
+    <span class="d"><span lang="en">Connectivity, scatter-add, the partitioned system, ccx *BOUNDARY.</span><span lang="de">Konnektivität, Scatter-Add, partitioniertes System, ccx *BOUNDARY.</span></span>
     <span class="cta"><span lang="en">Open →</span><span lang="de">Öffnen →</span></span>
   </a>
   <a class="lesson-card" href="reference/weighted-residuals.html">

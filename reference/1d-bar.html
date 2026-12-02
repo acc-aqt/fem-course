@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Reference · 1D bar: weak form and element matrices</title>
-<script src="../assets/i18n.js?v=4"></script>
-<link rel="stylesheet" href="../assets/style.css?v=4">
-<script src="../assets/math.js?v=4"></script>
-<script src="../assets/layout.js?v=4" defer></script>
+<script src="../assets/i18n.js?v=5"></script>
+<link rel="stylesheet" href="../assets/style.css?v=5">
+<script src="../assets/math.js?v=5"></script>
+<script src="../assets/layout.js?v=5" defer></script>
 </head>
 <body data-title="Reference · 1D bar" data-title-de="Spickzettel · 1D-Stab">
 
@@ -59,12 +59,12 @@
   <h3><span lang="en">Solving</span><span lang="de">Lösen</span></h3>
   <ol class="small" lang="en">
     <li>Assemble: add each $\mathbf{k}_e$, $\mathbf{f}_e$ into the global rows and columns of its nodes.</li>
-    <li>Essential BC $u_0 = 0$: drop row and column 0, solve $\mathbf{K}_{rr}\mathbf{u}_r = \mathbf{f}_r$.</li>
+    <li>Essential BC $u_0 = 0$: drop row and column 0, solve $\mathbf{K}_{rr}\mathbf{u}_r = \mathbf{f}_r$. For $\bar u \ne 0$, see <a href="assembly.html">Assembly and boundary conditions</a>.</li>
     <li>Reaction from the dropped row: $R = \mathbf{K}_{0,:}\,\mathbf{u} - f_0$.</li>
   </ol>
   <ol class="small" lang="de">
     <li>Assemblieren: jedes $\mathbf{k}_e$, $\mathbf{f}_e$ in die globalen Zeilen und Spalten seiner Knoten addieren.</li>
-    <li>Wesentliche RB $u_0 = 0$: Zeile und Spalte 0 streichen, $\mathbf{K}_{rr}\mathbf{u}_r = \mathbf{f}_r$ lösen.</li>
+    <li>Wesentliche RB $u_0 = 0$: Zeile und Spalte 0 streichen, $\mathbf{K}_{rr}\mathbf{u}_r = \mathbf{f}_r$ lösen. Bei $\bar u \ne 0$: siehe <a href="assembly.html">Assemblierung und Randbedingungen</a>.</li>
     <li>Lagerreaktion aus der gestrichenen Zeile: $R = \mathbf{K}_{0,:}\,\mathbf{u} - f_0$.</li>
   </ol>
 </div>
