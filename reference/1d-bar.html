@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reference · 1D bar: weak form and element matrices</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/math.js"></script>
+<script src="../assets/layout.js" defer></script>
+</head>
+<body data-title="Reference · 1D bar">
+
+<header class="hero"><div class="wrap">
+  <div class="kicker">Reference sheet · from <a href="../lessons/0001-bar-weak-form.html">lesson 01</a></div>
+  <h1>1D bar: weak form and element matrices</h1>
+</div></header>
+
+<main class="wrap">
+<div class="ref-grid">
+
+<div class="card-ref wide">
+  <h3>Strong form</h3>
+  <div class="eq">$$\big(EA\,u'\big)' + q = 0 \text{ on } (0,L), \qquad u(0)=0 \;\text{(essential)}, \qquad EA\,u'(L)=F \;\text{(natural)}$$</div>
+</div>
+
+<div class="card-ref wide">
+  <h3>Weak form = principle of virtual work</h3>
+  <div class="eq">$$\int_0^L w'\,EA\,u'\,dx = \int_0^L w\,q\,dx + w(L)\,F \qquad \forall\, w:\; w(0)=0$$</div>
+  <p class="small">Recipe: multiply by $w$ → integrate → integrate by parts → put the natural BCs into the boundary term. Essential BCs restrict $u$ and $w$; natural BCs become load terms. Only first derivatives remain, so a piecewise-linear $u_h$ is allowed.</p>
+</div>
+
+<div class="card-ref wide">
+  <h3>Galerkin discretisation</h3>
+  <div class="eq">$$u_h = \sum_j N_j\,u_j,\quad w = N_i \;\Rightarrow\; K_{ij} = \int_0^L N_i'\,EA\,N_j'\,dx,\quad f_i = \int_0^L N_i\,q\,dx + N_i(L)\,F$$</div>
+</div>
+
+<div class="card-ref">
+  <h3>Linear 2-node element</h3>
+  <div class="eq">$$N_a = 1-\tfrac{\xi}{h},\quad N_b = \tfrac{\xi}{h}$$</div>
+  <div class="eq">$$\mathbf{k}_e = \frac{EA}{h}\begin{bmatrix}1&-1\\-1&1\end{bmatrix}$$</div>
+  <p class="small">Element force $N_e = EA\,(u_b-u_a)/h$, constant per element.</p>
+</div>
+
+<div class="card-ref">
+  <h3>Consistent loads</h3>
+  <table class="small">
+    <thead><tr><th>Load</th><th>$[f_a,\,f_b]$</th></tr></thead>
+    <tbody>
+      <tr><td>Uniform $q$</td><td>$\tfrac{qh}{2}\,[1,\;1]$</td></tr>
+      <tr><td>Linear $q_a \to q_b$</td><td>$\tfrac{h}{6}\,[2q_a+q_b,\; q_a+2q_b]$</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="card-ref">
+  <h3>Solving</h3>
+  <ol class="small">
+    <li>Assemble: add each $\mathbf{k}_e$, $\mathbf{f}_e$ into the global rows and columns of its nodes.</li>
+    <li>Essential BC $u_0 = 0$: drop row and column 0, solve $\mathbf{K}_{rr}\mathbf{u}_r = \mathbf{f}_r$.</li>
+    <li>Reaction from the dropped row: $R = \mathbf{K}_{0,:}\,\mathbf{u} - f_0$.</li>
+  </ol>
+</div>
+
+<div class="card-ref">
+  <h3>Facts to remember</h3>
+  <ul class="small">
+    <li>1D, constant $EA$, consistent loads: <b>nodal displacements are exact</b> for any mesh (<a href="https://dml.cz/handle/10338.dmlcz/134478">Hlaváček &amp; Křížek 2001</a>). Not true in 2D/3D.</li>
+    <li>If the exact $u$ lies in the trial space, Galerkin reproduces it.</li>
+    <li>Forces/stresses are derivatives: piecewise constant, jumping between elements. Uniform $q$: wall error $= qh/2$, first order in $h$.</li>
+    <li>Galerkin's $u_h$ is the best fit to $u$ in strain energy.</li>
+  </ul>
+</div>
+
+</div>
+</main>
+
+<footer class="wrap"><nav><a href="../index.html">← Course home</a><a href="../lessons/0001-bar-weak-form.html">Lesson 01 →</a></nav></footer>
+</body>
+</html>

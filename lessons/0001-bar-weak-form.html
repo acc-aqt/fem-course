@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>01 · The bar that is exact at its nodes</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/math.js"></script>
+<script src="../assets/plot.js"></script>
+<script src="../assets/fem1d.js"></script>
+<script src="../assets/quiz.js"></script>
+<script src="../assets/layout.js" defer></script>
+</head>
+<body data-title="01 · The bar that is exact at its nodes">
+
+<header class="hero"><div class="wrap">
+  <div class="kicker">Lesson 01 · Part I · Linear FEM in 1D</div>
+  <h1>The bar that is exact at its nodes</h1>
+  <p class="lede">From the equilibrium equation you already know, through the principle of virtual work, to a stiffness matrix you can solve by hand. You'll then run a live solver and see what a finite element solution gets exactly right, and what it only approximates.</p>
+  <div class="meta"><span>~50 min</span><span>Weak form</span><span>Galerkin</span><span>Live solver</span><span>9-question quiz</span></div>
+</div></header>
+
+<main class="wrap">
+
+<div class="why">
+  <p>Every C3D20R brick in your IPE 200 benchmark runs this same pipeline, in 3D and with more nodes: <em>strong form → weak form → shape functions → $\mathbf{K}\mathbf{u}=\mathbf{f}$</em>. In 1D you can see every step, and the pattern you find here (displacements good, stresses worse) is the one your coarse/medium/fine tables show.</p>
+</div>
+
+<h2><span class="num">1</span>The problem you already know</h2>
+
+<p>A straight bar of length $L$ with axial stiffness $EA$, fixed at $x=0$, loaded by a distributed axial load $q(x)$ [N/m] and a tip force $F$ at $x=L$.</p>
+
+<svg viewBox="0 0 640 120" style="width:100%;height:auto" role="img" aria-label="Bar fixed at left, distributed load q along it, force F at right end">
+  <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#1d5a85"/></marker></defs>
+  <line x1="60" y1="25" x2="60" y2="95" stroke="#1f1d1a" stroke-width="2"/>
+  <g stroke="#9a9286">
+    <line x1="60" y1="30" x2="48" y2="42"/><line x1="60" y1="45" x2="48" y2="57"/><line x1="60" y1="60" x2="48" y2="72"/><line x1="60" y1="75" x2="48" y2="87"/><line x1="60" y1="90" x2="48" y2="102"/>
+  </g>
+  <rect x="60" y="50" width="460" height="20" fill="#e8f0f6" stroke="#1d5a85"/>
+  <g stroke="#1d5a85" stroke-width="1.4" marker-end="url(#ah)">
+    <line x1="80" y1="40" x2="110" y2="40"/><line x1="150" y1="40" x2="180" y2="40"/><line x1="220" y1="40" x2="250" y2="40"/><line x1="290" y1="40" x2="320" y2="40"/><line x1="360" y1="40" x2="390" y2="40"/><line x1="430" y1="40" x2="460" y2="40"/>
+  </g>
+  <line x1="520" y1="60" x2="585" y2="60" stroke="#1d5a85" stroke-width="2.2" marker-end="url(#ah)"/>
+  <text x="265" y="28" font-family="sans-serif" font-size="14" fill="#1d5a85">q(x)</text>
+  <text x="592" y="65" font-family="sans-serif" font-size="14" fill="#1d5a85">F</text>
+  <text x="270" y="92" font-family="sans-serif" font-size="13" fill="#6f685e">EA, length L</text>
+  <line x1="60" y1="110" x2="110" y2="110" stroke="#9a9286" marker-end="url(#ah)"/><text x="115" y="114" font-family="sans-serif" font-size="12" fill="#6f685e">x</text>
+</svg>
+
+<p>Equilibrium of a slice $dx$ gives $N' + q = 0$ with axial force $N = EA\,u'$. Together with the boundary conditions this is the <b>strong form</b>:</p>
+
+<div class="eq">$$\big(EA\,u'(x)\big)' + q(x) = 0 \;\text{ on } (0,L), \qquad u(0) = 0, \quad EA\,u'(L) = F$$</div>
+
+<p>"Strong" because the equation must hold at <em>every</em> point, which needs $u$ to be twice differentiable. That demand is what the finite element method relaxes. (<a href="https://open.umich.edu/find/open-educational-resources/engineering/introduction-finite-element-methods">Garikipati, lectures on the strong form</a>; <a href="https://www.everand.com/book/271559897/The-Finite-Element-Method-Linear-Static-and-Dynamic-Finite-Element-Analysis">Hughes, ch. 1</a>.)</p>
+
+<h2><span class="num">2</span>From equilibrium to virtual work</h2>
+
+<p>Take any function $w(x)$ with $w(0)=0$, multiply the equation by it and integrate over the bar:</p>
+
+<div class="eq">$$\int_0^L w\,(EA\,u')'\,dx + \int_0^L w\,q\,dx = 0.$$</div>
+
+<p>Integrate the first term by parts. The boundary term at $x=0$ vanishes because $w(0)=0$; at $x=L$ it picks up $EA\,u'(L) = F$:</p>
+
+<div class="eq key">$$\boxed{\int_0^L w'\,EA\,u'\,dx \;=\; \int_0^L w\,q\,dx \;+\; w(L)\,F \quad \forall\, w:\; w(0)=0}$$</div>
+
+<p>This is the <b>weak form</b>. Read $w$ as a virtual displacement $\delta u$ and you have something you've used before:</p>
+
+<div class="pair">
+  <div><h4>You know it as</h4>Principle of virtual work: $\delta W_\text{int} = \delta W_\text{ext}$. The internal virtual work $\int \delta\varepsilon\,\sigma\,dV$ equals the work of the loads on any kinematically admissible $\delta u$.</div>
+  <div><h4>FEM calls it</h4>Weak form. $u$ is the <em>trial function</em>, $w$ the <em>test function</em> (or weight). "For all $w$" plays the role of "for every virtual displacement".</div>
+</div>
+
+<details class="predict">
+  <summary>The two boundary conditions are treated differently. Where did each one go?</summary>
+  <p>$u(0)=0$ is built into the allowed functions: both $u$ and $w$ must satisfy it. This is an <b>essential</b> (Dirichlet) condition. The tip force $F$ is no longer a constraint at all; it appears <em>by itself</em> as the load term $w(L)F$. This is a <b>natural</b> (Neumann) condition. In CalculiX, <code>*BOUNDARY</code> sets essential conditions and <code>*CLOAD</code>/<code>*DLOAD</code> natural ones.</p>
+</details>
+
+<p>The weak form only contains <em>first</em> derivatives of $u$. So a piecewise-linear $u$ with kinks at the nodes is fine: its first derivative jumps, but stays integrable. This smoothness relaxation is what lets us build $u$ from simple pieces.</p>
+
+<h2><span class="num">3</span>Galerkin: pick a finite family of functions</h2>
+
+<p>Split the bar into $n$ elements of length $h=L/n$ and use the <b>hat functions</b> $N_i(x)$: equal to 1 at node $i$, 0 at all other nodes, linear in between.</p>
+
+<figure class="card" style="max-width:480px;margin-left:auto;margin-right:auto"><div id="hats"></div><figcaption>Each hat is 1 at its own node and 0 at every other node. Any piecewise-linear $u_h$ is a weighted sum of them.</figcaption></figure>
+
+<p>Approximate $u_h(x) = \sum_j N_j(x)\,u_j$, where the $u_j$ are the nodal displacements. The <b>Galerkin method</b> uses the <em>same</em> functions as test functions: set $w = N_i$ for each free node $i$. Each choice gives one equation:</p>
+
+<div class="eq">$$\sum_j \underbrace{\int_0^L N_i'\,EA\,N_j'\,dx}_{K_{ij}}\;u_j \;=\; \underbrace{\int_0^L N_i\,q\,dx + N_i(L)\,F}_{f_i}$$</div>
+<p>Written for all free nodes at once, that is the familiar $\mathbf{K}\,\mathbf{u} = \mathbf{f}$.</p>
+
+<p>On one element from node $a$ to node $b$, $N_a' = -1/h$ and $N_b' = +1/h$ are constant, so the integrals are short:</p>
+
+<div class="eq">$$\mathbf{k}_e = \frac{EA}{h}\begin{bmatrix} 1 & -1 \\ -1 & 1 \end{bmatrix}, \qquad \mathbf{f}_e = \frac{q\,h}{2}\begin{bmatrix} 1 \\ 1 \end{bmatrix} \text{ (uniform } q\text{)}.$$</div>
+
+<p>That's the spring stiffness $EA/h$ you'd have written down by intuition. The weak form <em>derives</em> it, and the same recipe still works where no intuition exists: a 20-node brick, a curved shell. The load vector $\mathbf{f}_e$ is the <b>consistent load</b>: $q$ weighted by the shape functions. For uniform $q$, half the element's load goes to each node. (<a href="https://gov.wiley.com/WileyCDA/WileyTitle/productCd-0470035803,descCd-authorInfo.html">Fish &amp; Belytschko</a> ch. 2–5 walk through the same steps more slowly.)</p>
+
+<h2><span class="num">4</span>Solve one by hand</h2>
+
+<p>Steel bar: $L = 2$ m, $E = 210$ GPa, $A = 100$ mm² so $EA = 21$ MN, uniform $q = 10$ kN/m, $F=0$. Two elements, $h = 1$ m, $EA/h = 21$ MN/m. Adding up the element matrices at shared nodes (<b>assembly</b>):</p>
+
+<div class="eq">$$21\cdot10^{6}\begin{bmatrix} 1 & -1 & 0 \\ -1 & 2 & -1 \\ 0 & -1 & 1 \end{bmatrix}\begin{bmatrix} u_0 \\ u_1 \\ u_2 \end{bmatrix} = \begin{bmatrix} 5\,000 + R \\ 10\,000 \\ 5\,000 \end{bmatrix}\text{ N}$$</div>
+
+<p>$u_0 = 0$ is known, so drop row and column 0 and solve the remaining 2×2 system:</p>
+
+<div class="eq">$$u_1 = \frac{15\,000}{21\cdot10^6} = 0.714 \text{ mm}, \qquad u_2 = \frac{20\,000}{21\cdot10^6} = 0.952 \text{ mm}.$$</div>
+
+<p>The exact solution is $u(x) = \dfrac{q}{EA}\left(Lx - \tfrac{x^2}{2}\right)$, giving $u(1) = 0.714$ mm and $u(2) = 0.952$ mm. <b>Identical.</b> Now the row you dropped gives the support reaction: $21\cdot10^6\,(u_0 - u_1) = 5\,000 + R$, so $R = -20$ kN, exactly $-qL$.</p>
+
+<details class="predict">
+  <summary>The element forces are $N = EA\,(u_b-u_a)/h$. What does element 1 report, and what is the true force at the wall?</summary>
+  <p>Element 1: $21\cdot10^6 \cdot 0.714\cdot10^{-3} = 15$ kN, constant along the element. The true force $N(x) = q(L-x)$ is 20 kN at the wall. The nodes are exact, the force is 25 % low at the wall. The element force is the exact $N$ at the element's <em>midpoint</em> (and its average over the element). The next section shows why.</p>
+</details>
+
+<h2><span class="num">5</span>Lab: a live 1D solver</h2>
+
+<p>This runs the same assembly as above (<code>assets/fem1d.js</code>, about 60 lines). Dashed grey is the exact solution; blue is the FE solution.</p>
+
+<div class="widget" id="lab">
+  <div class="widget-title">Live solver · 1D bar, linear elements</div>
+  <div class="controls">
+    <label>Elements <input type="range" id="nEl" min="1" max="16" value="2"> <output id="nElOut">2</output></label>
+    <label>Load
+      <select id="loadCase">
+        <option value="uniform">Uniform q = 10 kN/m</option>
+        <option value="triangle">Triangular q, 0 → 20 kN/m</option>
+        <option value="tip">Tip force F = 5 kN only</option>
+      </select>
+    </label>
+  </div>
+  <div class="plots"><div id="plotU"></div><div id="plotN"></div></div>
+  <table>
+    <thead><tr><th></th><th>FE</th><th>Exact</th><th>Error</th></tr></thead>
+    <tbody id="readout"></tbody>
+  </table>
+</div>
+
+<div class="task">
+  <p><b>Work through these, predicting each answer before you move the slider:</b></p>
+  <ol>
+    <li>Uniform load, 1 element. Predict the tip displacement and the element force, then check. Which of the two is exact?</li>
+    <li>Double the elements: 1 → 2 → 4 → 8. Write down the wall-force error each time. What is the pattern? (Hint: compare it with $q\,h/2$.)</li>
+    <li>Switch to <em>Tip force only</em>. Everything is exact with a single element. Why? (Look at the exact $u(x)$.)</li>
+    <li>Switch to <em>Triangular</em>. Are the nodes still exact? Does the wall-force error fall at the same rate as for the uniform load?</li>
+  </ol>
+</div>
+
+<details class="predict">
+  <summary>Why are the nodal displacements exact in every case?</summary>
+  <p>Two facts work together. (1) Galerkin's solution is the <em>best</em> one available in the chosen family, measured in strain energy: the error $u-u_h$ is "orthogonal" to every hat function through the bilinear form $\int w'EA\,v'\,dx$. (2) In 1D with constant $EA$, the displacement caused by a unit point load at any node is piecewise linear with a kink only at that node, so it lies <em>inside</em> the hat-function family. Combining both shows the nodal values come out exact. This is a special property of 1D (<a href="https://dml.cz/handle/10338.dmlcz/134478">Hlaváček &amp; Křížek 2001</a>). In 2D and 3D, nodes are <b>not</b> exact. That's why your IPE 200 tip deflection has a small error that shrinks with refinement.</p>
+  <p>Between the nodes, $u_h$ is only the linear interpolant, and $N_h = EA\,u_h'$ is piecewise constant. Its error at the wall is $q\,h/2$ for a uniform load: halving $h$ halves the error. That is <b>first-order convergence</b> of the stress, the topic of lesson 03.</p>
+</details>
+
+<div class="why" data-label="What this means in CalculiX">
+  <p>The solver's unknowns are nodal displacements. Strains and stresses are <em>derivatives</em> of the displacement field, computed element by element, so they are less accurate and jump between elements. When a stress has not converged but a deflection has, this is the reason.</p>
+</div>
+
+<details class="extra">
+  <summary>Optional: the same hand calculation in 15 lines of NumPy</summary>
+<pre>import numpy as np
+
+L, EA, q, n = 2.0, 21e6, 10e3, 2
+h = L / n
+K = np.zeros((n + 1, n + 1))
+f = np.zeros(n + 1)
+for e in range(n):
+    dofs = [e, e + 1]
+    K[np.ix_(dofs, dofs)] += EA / h * np.array([[1, -1], [-1, 1]])
+    f[dofs] += q * h / 2
+
+u = np.zeros(n + 1)
+u[1:] = np.linalg.solve(K[1:, 1:], f[1:])   # u0 = 0: drop row/col 0
+R = K[0] @ u - f[0]                          # reaction from the dropped row
+print(u * 1e3, "mm  reaction", R / 1e3, "kN")</pre>
+</details>
+
+<h2><span class="num">6</span>Check yourself</h2>
+
+<p>Answer from memory, without scrolling up. Wrong answers come back at the end.</p>
+
+<div id="quiz"></div>
+
+<h2><span class="num">7</span>Go deeper</h2>
+
+<div class="sources">
+  <div class="source"><span class="tag">Watch</span><span class="title"><a href="https://open.umich.edu/find/open-educational-resources/engineering/introduction-finite-element-methods">Garikipati · Introduction to Finite Element Methods</a></span><p>Primary source (University of Michigan, free). Watch <em>Weak form of the PDE I &amp; II</em> and <em>Equivalence between the strong and weak forms</em>, about 50 min. The same 1D problem, with more care about the function spaces.</p></div>
+  <div class="source"><span class="tag read">Read</span><span class="title"><a href="https://www.everand.com/book/271559897/The-Finite-Element-Method-Linear-Static-and-Dynamic-Finite-Element-Analysis">Hughes · The Finite Element Method, ch. 1</a></span><p>Inexpensive Dover paperback. The whole 1D boundary-value problem, including the proof that the nodes are exact.</p></div>
+  <div class="source"><span class="tag ref">Keep</span><span class="title"><a href="../reference/1d-bar.html">Cheat sheet · 1D bar: weak form and element matrices</a></span><p>Every formula from this lesson on one printable page.</p></div>
+</div>
+
+<div class="note" data-label="Ask your teacher">
+  <p><b>Stuck, or curious?</b> Ask me, your teacher, in the terminal. For example: <em>"Why do we need $w(0)=0$?"</em>, <em>"What would change with a variable $EA(x)$?"</em> or <em>"Show me the same steps for a beam."</em> Questions are the fastest way to the next lesson.</p>
+</div>
+
+</main>
+
+<footer class="wrap">
+  <nav>
+    <a href="../index.html">← Course home</a>
+    <span class="muted">Next: 02 · Element matrices and assembly (coming)</span>
+  </nav>
+</footer>
+
+<script>
+// Hat functions for 4 elements
+(function () {
+  const L = 2, n = 4, h = L / n;
+  const series = [];
+  for (let i = 0; i <= n; i++) {
+    const xs = [Math.max(0, (i - 1) * h), i * h, Math.min(L, (i + 1) * h)];
+    const ys = xs.map((x) => (x === i * h ? 1 : 0));
+    series.push({ x: xs, y: ys, cls: i % 2 ? "s-alt" : "s-fe" });
+  }
+  Plot.lines(document.getElementById("hats"), { series, title: "Hat functions Nᵢ(x), 4 elements", xlabel: "x [m]", ymin: 0, ymax: 1.1 });
+})();
+
+// Lab
+(function () {
+  const BASE = { L: 2, EA: 21e6 };
+  const CASES = {
+    uniform: { q0: 10e3, q1: 0, F: 0 },
+    triangle: { q0: 0, q1: 20e3, F: 0 },
+    tip: { q0: 0, q1: 0, F: 5e3 },
+  };
+  const slider = document.getElementById("nEl");
+  const out = document.getElementById("nElOut");
+  const select = document.getElementById("loadCase");
+
+  function pct(fe, ex) {
+    if (Math.abs(ex) < 1e-12) return "<td>–</td>";
+    const e = ((fe - ex) / ex) * 100;
+    return Math.abs(e) < 1e-9 ? '<td class="err-zero">0.00 %</td>' : `<td class="err">${e.toFixed(2)} %</td>`;
+  }
+
+  function update() {
+    const p = { ...BASE, ...CASES[select.value], nEl: +slider.value };
+    out.value = slider.value;
+    const fe = FEM1D.solveBar(p);
+    const ex = FEM1D.exactBar(p);
+    const xs = Array.from({ length: 101 }, (_, i) => (i / 100) * p.L);
+
+    Plot.lines(document.getElementById("plotU"), {
+      title: "Displacement u [mm]", xlabel: "x [m]",
+      series: [
+        { x: xs, y: xs.map((x) => ex.u(x) * 1e3), cls: "s-exact", label: "exact" },
+        { x: fe.x, y: fe.u.map((v) => v * 1e3), cls: "s-fe", label: "FE", points: true },
+      ],
+      legendLeft: true,
+    });
+
+    const nx = fe.elems.flatMap((e) => [e.xa, e.xb]);
+    const ny = fe.elems.flatMap((e) => [e.N / 1e3, e.N / 1e3]);
+    Plot.lines(document.getElementById("plotN"), {
+      title: "Axial force N [kN]", xlabel: "x [m]",
+      series: [
+        { x: xs, y: xs.map((x) => ex.N(x) / 1e3), cls: "s-exact", label: "exact" },
+        { x: nx, y: ny, cls: "s-fe", label: "FE" },
+      ],
+    });
+
+    const uTip = fe.u[fe.u.length - 1], uTipEx = ex.u(p.L);
+    const mid = Math.floor(fe.u.length / 2);
+    const nWall = fe.elems[0].N, nWallEx = ex.N(0);
+    document.getElementById("readout").innerHTML = `
+      <tr><td>Tip displacement u(L)</td><td>${(uTip * 1e3).toFixed(4)} mm</td><td>${(uTipEx * 1e3).toFixed(4)} mm</td>${pct(uTip, uTipEx)}</tr>
+      <tr><td>Displacement at node ${mid} (x = ${fe.x[mid].toFixed(3)} m)</td><td>${(fe.u[mid] * 1e3).toFixed(4)} mm</td><td>${(ex.u(fe.x[mid]) * 1e3).toFixed(4)} mm</td>${pct(fe.u[mid], ex.u(fe.x[mid]))}</tr>
+      <tr><td>Axial force at the wall N(0)</td><td>${(nWall / 1e3).toFixed(3)} kN</td><td>${(nWallEx / 1e3).toFixed(3)} kN</td>${pct(nWall, nWallEx)}</tr>`;
+  }
+
+  slider.addEventListener("input", update);
+  select.addEventListener("change", update);
+  update();
+})();
+
+Quiz.mount("#quiz", [
+  {
+    kind: "choice",
+    prompt: "In the weak form, the test function $w$ plays the role of which quantity from structural mechanics?",
+    options: ["A distributed external load", "A kinematic compatibility error", "A virtual displacement field", "A stiffness weighting factor"],
+    answer: 2,
+    explain: "Read the weak form as $\\delta W_\\text{int} = \\delta W_\\text{ext}$ with $w = \\delta u$.",
+  },
+  {
+    kind: "choice",
+    prompt: "Which boundary condition must be built into the trial and test functions themselves?",
+    options: ["The tip force $EA\\,u'(L)=F$", "The support displacement $u(0)=0$", "Both, with equal strictness", "Neither; both appear naturally"],
+    answer: 1,
+    explain: "Essential (Dirichlet) conditions restrict the function space. The natural condition $F$ shows up on its own as the load term $w(L)F$.",
+  },
+  {
+    kind: "number",
+    prompt: "A 2-node bar element has $E = 210$ GPa, $A = 100$ mm², $h = 0.5$ m. What is the entry $k_{11}$ of its element stiffness matrix, in MN/m?",
+    answer: 42, unit: "MN/m",
+    explain: "$k_{11} = EA/h = 21\\text{ MN} / 0.5\\text{ m}$.",
+  },
+  {
+    kind: "number",
+    prompt: "One single element: $L = 2$ m, $EA = 21$ MN, uniform $q = 10$ kN/m, free end unloaded. What tip displacement does FE give, in mm?",
+    answer: 0.952, unit: "mm",
+    explain: "$K = EA/L = 10.5$ MN/m, consistent load at the tip $qL/2 = 10$ kN, so $u = 0.952$ mm, equal to the exact $qL^2/(2EA)$.",
+  },
+  {
+    kind: "number",
+    prompt: "Same single element. What axial force does that element report, in kN? (The exact force at the wall is 20 kN.)",
+    answer: 10, unit: "kN",
+    explain: "$N = EA\\,u/L = 10$ kN: the exact value at the element's midpoint, 50 % low at the wall.",
+  },
+  {
+    kind: "choice",
+    prompt: "Uniform load, linear elements. Doubling the number of elements does what to the error in the wall force?",
+    options: ["It quarters", "Stays unchanged", "It vanishes", "It halves"],
+    answer: 3,
+    explain: "The error is $q\\,h/2$: first order in $h$.",
+  },
+  {
+    kind: "choice",
+    prompt: "A bar loaded only by a tip force comes out exact with a single element. Why?",
+    options: ["The exact solution is linear", "Point loads are integrated exactly", "The stiffness matrix is symmetric", "Natural conditions are always exact"],
+    answer: 0,
+    explain: "If the exact $u$ lies inside the family of hat functions, Galerkin finds it.",
+  },
+  {
+    kind: "choice",
+    prompt: "In the 2-element hand calculation you dropped row 0 to solve. How do you get the support reaction $R$?",
+    options: ["From the averaged element forces", "From the assembled load vector", "From the dropped first row", "By re-solving with $u_0$ free"],
+    answer: 2,
+    explain: "Row 0 of $\\mathbf{K}\\mathbf{u} = \\mathbf{f} + \\mathbf{R}$, evaluated with the solved $\\mathbf{u}$, gives the reaction.",
+  },
+  {
+    kind: "choice",
+    prompt: "Why may the FE displacement $u_h$ have kinks at the nodes?",
+    options: ["Equilibrium holds only at the nodes", "Weak form needs only first derivatives", "Kinks cancel out during the assembly", "Second derivatives are averaged at nodes"],
+    answer: 1,
+    explain: "Integration by parts moved one derivative onto $w$. A kinked $u_h$ has a jumping but integrable $u_h'$.",
+  },
+]);
+</script>
+</body>
+</html>

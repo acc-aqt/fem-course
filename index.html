@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FEM from the inside · a course</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/layout.js" defer></script>
+</head>
+<body data-title="Course home">
+
+<header class="hero"><div class="wrap">
+  <div class="kicker">A self-paced course</div>
+  <h1>The finite element method, from the inside</h1>
+  <p class="lede">The numerics and continuum mechanics behind the CalculiX models I build: enough to trust their results, explain their errors and write a small FE code myself.</p>
+  <div class="meta"><span>15 lessons planned</span><span>~50 min each</span><span>Live widgets</span><span>Quizzes with spaced review</span></div>
+</div></header>
+
+<main class="wrap">
+
+<div class="note" data-label="How to use this course">
+  <p>Work through one lesson per session. A few days later, redo its quiz from memory before you start the next one: that spacing is what turns understanding into something you keep. Dashed cards are planned and may change as the course adapts to you.</p>
+</div>
+
+<div class="part"><span class="roman">Part I</span><span class="name">Linear FEM in 1D</span></div>
+<div class="lesson-grid">
+  <a class="lesson-card" href="lessons/0001-bar-weak-form.html">
+    <span class="no">01 <span class="status">Ready</span></span>
+    <span class="t">The bar that is exact at its nodes</span>
+    <span class="d">Strong form → weak form (virtual work) → Galerkin → stiffness matrix. Live 1D solver.</span>
+    <span class="cta">Start lesson →</span>
+  </a>
+  <div class="lesson-card planned"><span class="no">02 <span class="status">Planned</span></span><span class="t">Element matrices and assembly</span><span class="d">The direct stiffness method seen through Galerkin; connectivity and sparsity.</span></div>
+  <div class="lesson-card planned"><span class="no">03 <span class="status">Planned</span></span><span class="t">Error and convergence</span><span class="d">Why stresses converge more slowly than displacements; reading coarse/medium/fine tables.</span></div>
+  <div class="lesson-card planned"><span class="no">04 <span class="status">Planned</span></span><span class="t">Quadratic elements and Gauss quadrature</span><span class="d">Higher-order shape functions, numerical integration.</span></div>
+</div>
+
+<div class="part"><span class="roman">Part II</span><span class="name">Continuum mechanics, small strain</span></div>
+<div class="lesson-grid">
+  <div class="lesson-card planned"><span class="no">05 <span class="status">Planned</span></span><span class="t">Stress, strain and Hooke's law</span><span class="d">Tensor and Voigt notation.</span></div>
+  <div class="lesson-card planned"><span class="no">06 <span class="status">Planned</span></span><span class="t">Virtual work in 3D</span><span class="d">The weak form of elasticity.</span></div>
+</div>
+
+<div class="part"><span class="roman">Part III</span><span class="name">2D and 3D elements</span></div>
+<div class="lesson-grid">
+  <div class="lesson-card planned"><span class="no">07 <span class="status">Planned</span></span><span class="t">Isoparametric elements</span><span class="d">Mapping, the Jacobian, distorted elements.</span></div>
+  <div class="lesson-card planned"><span class="no">08 <span class="status">Planned</span></span><span class="t">Locking and hourglassing</span><span class="d">C3D8 vs C3D8R vs C3D20R.</span></div>
+  <div class="lesson-card planned"><span class="no">09 <span class="status">Planned</span></span><span class="t">Linear solvers</span><span class="d">Sparse direct vs iterative.</span></div>
+</div>
+
+<div class="part"><span class="roman">Part IV</span><span class="name">Dynamics</span></div>
+<div class="lesson-grid">
+  <div class="lesson-card planned"><span class="no">10 <span class="status">Planned</span></span><span class="t">Mass matrices and modal analysis</span><span class="d">Consistent vs lumped mass, eigenfrequencies.</span></div>
+  <div class="lesson-card planned"><span class="no">11 <span class="status">Planned</span></span><span class="t">Explicit time integration</span><span class="d">Central differences and the stable time step: the tennis string bed.</span></div>
+</div>
+
+<div class="part"><span class="roman">Part V</span><span class="name">Nonlinear</span></div>
+<div class="lesson-grid">
+  <div class="lesson-card planned"><span class="no">12 <span class="status">Planned</span></span><span class="t">Newton–Raphson</span><span class="d">Residuals, tangent stiffness, convergence.</span></div>
+  <div class="lesson-card planned"><span class="no">13 <span class="status">Planned</span></span><span class="t">Large-deformation kinematics</span><span class="d">Deformation gradient and strain measures.</span></div>
+  <div class="lesson-card planned"><span class="no">14 <span class="status">Planned</span></span><span class="t">Hyperelasticity</span><span class="d">Elastomer models: the lens cap.</span></div>
+  <div class="lesson-card planned"><span class="no">15 <span class="status">Planned</span></span><span class="t">Contact</span><span class="d">Penalty and Lagrange approaches.</span></div>
+</div>
+
+<h2>Reference sheets</h2>
+<div class="lesson-grid">
+  <a class="lesson-card" href="reference/1d-bar.html">
+    <span class="no">From lesson 01 <span class="status">Printable</span></span>
+    <span class="t">1D bar: weak form and element matrices</span>
+    <span class="cta">Open →</span>
+  </a>
+</div>
+
+<h2>Beyond this course</h2>
+<div class="sources">
+  <div class="source"><span class="tag">Watch</span><span class="title"><a href="https://open.umich.edu/find/open-educational-resources/engineering/introduction-finite-element-methods">Garikipati · Introduction to Finite Element Methods</a></span><p>The video course most lessons draw on.</p></div>
+  <div class="source"><span class="tag ref">Ask</span><span class="title"><a href="https://calculix.discourse.group">CalculiX Discourse</a></span><p>The official forum, where the developers answer. The place to test what you learn on real models.</p></div>
+</div>
+
+</main>
+
+<footer class="wrap"><nav><span>Built lesson by lesson with Claude as teacher.</span><span>Sources: RESOURCES.md</span></nav></footer>
+</body>
+</html>
