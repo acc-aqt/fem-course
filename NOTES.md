@@ -10,6 +10,17 @@
 - Asset links carry a cache-busting `?v=N` (currently 4). When any file in `assets/` changes, bump N in every page, or browsers keep serving the old asset (Safari did: quiz showed "[object Object]").
 - Page structure: `<header class="hero"><div class="wrap">…</div></header>`, `<main class="wrap">`, `<footer class="wrap">`; `assets/layout.js` adds the top bar and table of contents. Callouts: `.why`, `.note`, `.task`, `details.predict`; equations in `.eq` (`.eq.key` for the main result).
 
+- The user chats with the teacher in **German** (since lesson 01). Answer in German unless they switch.
+
+## Where we stand (2026-12-02, end of session 1)
+
+- Lesson 01 is published. The user has **not yet reported** quiz results or answers to the four lab tasks. Ask for them at the start of the next session; they decide the level of lesson 02 and whether a learning record is warranted.
+- The user asked two follow-ups, a good sign of engagement (coverage, not yet evidence of mastery):
+  1. "Warum brauchen wir w(0)=0?" Answered: kinematic admissibility, the unknown wall force drops out of the boundary term, and the dropped row 0 is exactly the missing w = N₀ equation that gives R.
+  2. "Varianten zu Galerkin?" Answered with the weighted-residual family; became `reference/weighted-residuals.html`.
+- **Open retrieval question** posed to the user, not yet answered: "Bei einer Lagersenkung u(0) = 2 mm, gilt dann auch w(0) = 2 mm?" (Correct: no, w(0) = 0 still; w is the difference of two admissible fields, and u_h = ū·N₀ + Σ free terms.) Ask for their answer first; a correct one is evidence for a learning record on essential BCs.
+- Idea for lesson 02: an in-browser widget comparing Galerkin vs collocation on the 1D bar, alongside assembly/connectivity.
+
 ## Planned roadmap (revise as learning records accumulate)
 
 1. 1D bar: strong form → weak form → Galerkin → stiffness matrix ✔
