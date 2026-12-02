@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reference · Weighted residual methods</title>
+<script src="../assets/i18n.js?v=4"></script>
+<link rel="stylesheet" href="../assets/style.css?v=4">
+<script src="../assets/math.js?v=4"></script>
+<script src="../assets/layout.js?v=4" defer></script>
+</head>
+<body data-title="Reference · Weighted residual methods" data-title-de="Spickzettel · Verfahren der gewichteten Residuen">
+
+<header class="hero"><div class="wrap">
+  <div class="kicker"><span lang="en">Reference sheet · beyond <a href="../lessons/0001-bar-weak-form.html">lesson 01</a></span><span lang="de">Spickzettel · Vertiefung zu <a href="../lessons/0001-bar-weak-form.html">Lektion 01</a></span></div>
+  <h1><span lang="en">Galerkin and its relatives</span><span lang="de">Galerkin und seine Verwandten</span></h1>
+  <p class="lede" lang="en">All of them are weighted residual methods. They differ only in the choice of test functions $w$.</p>
+  <p class="lede" lang="de">Alle sind Verfahren der gewichteten Residuen. Sie unterscheiden sich nur in der Wahl der Testfunktionen $w$.</p>
+</div></header>
+
+<main class="wrap">
+<div class="ref-grid">
+
+<div class="card-ref wide">
+  <h3><span lang="en">The common idea</span><span lang="de">Die gemeinsame Idee</span></h3>
+  <p class="small" lang="en">Insert the approximation $u_h = \sum_j N_j u_j$ into the differential equation. It leaves a <b>residual</b> $r$. Require it to vanish on average, weighted by test functions:</p>
+  <p class="small" lang="de">Setze die Näherung $u_h = \sum_j N_j u_j$ in die Differentialgleichung ein. Es bleibt ein <b>Residuum</b> $r$. Verlange, dass es im Mittel verschwindet, gewichtet mit Testfunktionen:</p>
+  <div class="eq">$$r(x) = \big(EA\,u_h'\big)' + q, \qquad \int_0^L w_i\,r\,dx = 0 \quad (i = 1,\dots,n)$$</div>
+  <p class="small" lang="en">$n$ unknowns $u_j$, $n$ test functions $w_i$ → $n$ equations. The choice of $w_i$ <em>is</em> the method.</p>
+  <p class="small" lang="de">$n$ Unbekannte $u_j$, $n$ Testfunktionen $w_i$ → $n$ Gleichungen. Die Wahl der $w_i$ <em>ist</em> das Verfahren.</p>
+</div>
+
+<div class="card-ref wide">
+  <h3><span lang="en">The family</span><span lang="de">Die Familie</span></h3>
+  <table class="small" lang="en">
+    <thead><tr><th>Method</th><th>Test function $w_i$</th><th>+</th><th>−</th><th>Used for</th></tr></thead>
+    <tbody>
+      <tr><td><b>Galerkin</b> (Bubnov)</td><td>$w_i = N_i$ (same as trial)</td><td>Symmetric $\mathbf{K}$; best fit in energy norm</td><td>Oscillates for convection</td><td>Solids, heat: CalculiX, Abaqus, Ansys</td></tr>
+      <tr><td><b>Petrov-Galerkin</b></td><td>$w_i \neq N_i$, e.g. $N_i + \tau\,\mathbf{v}\cdot\nabla N_i$ (SUPG)</td><td>Stable for convection</td><td>Unsymmetric; tuning parameter $\tau$</td><td>Flow (SUPG)</td></tr>
+      <tr><td><b>Collocation</b></td><td>$w_i = \delta(x - x_i)$: $r(x_i) = 0$</td><td>No integration; cheap</td><td>Needs $u_h''$, so smoother ($C^1$) trial functions; point choice matters</td><td>Boundary elements, isogeometric collocation</td></tr>
+      <tr><td><b>Subdomain</b> / finite volume</td><td>$w_i = 1$ on cell $i$, else 0</td><td>Exact conservation per cell</td><td>Low order; rare for solids</td><td>CFD: OpenFOAM, Fluent</td></tr>
+      <tr><td><b>Least squares</b></td><td>$w_i = \partial r / \partial u_i$: minimises $\int r^2$</td><td>Always symmetric positive definite</td><td>Needs $C^1$ or a first-order system; conservation only approximate</td><td>Research; some flow/EM problems</td></tr>
+    </tbody>
+  </table>
+  <table class="small" lang="de">
+    <thead><tr><th>Verfahren</th><th>Testfunktion $w_i$</th><th>+</th><th>−</th><th>Einsatz</th></tr></thead>
+    <tbody>
+      <tr><td><b>Galerkin</b> (Bubnov)</td><td>$w_i = N_i$ (wie der Ansatz)</td><td>Symmetrisches $\mathbf{K}$; beste Näherung in der Energienorm</td><td>Oszilliert bei Konvektion</td><td>Festkörper, Wärme: CalculiX, Abaqus, Ansys</td></tr>
+      <tr><td><b>Petrov-Galerkin</b></td><td>$w_i \neq N_i$, z. B. $N_i + \tau\,\mathbf{v}\cdot\nabla N_i$ (SUPG)</td><td>Stabil bei Konvektion</td><td>Unsymmetrisch; Parameter $\tau$ nötig</td><td>Strömung (SUPG)</td></tr>
+      <tr><td><b>Kollokation</b></td><td>$w_i = \delta(x - x_i)$: $r(x_i) = 0$</td><td>Keine Integration; billig</td><td>Braucht $u_h''$, also glattere ($C^1$) Ansätze; Punktwahl beeinflusst das Ergebnis</td><td>Randelemente, isogeometrische Kollokation</td></tr>
+      <tr><td><b>Teilgebiet</b> / Finite Volumen</td><td>$w_i = 1$ auf Zelle $i$, sonst 0</td><td>Exakte Erhaltung je Zelle</td><td>Niedrige Ordnung; selten für Festkörper</td><td>CFD: OpenFOAM, Fluent</td></tr>
+      <tr><td><b>Kleinste Quadrate</b></td><td>$w_i = \partial r / \partial u_i$: minimiert $\int r^2$</td><td>Immer symmetrisch positiv definit</td><td>Braucht $C^1$ oder ein System 1. Ordnung; Erhaltung nur näherungsweise</td><td>Forschung; einige Strömungs-/EM-Probleme</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="card-ref wide">
+  <h3><span lang="en">Why solids use Galerkin</span><span lang="de">Warum Festkörper Galerkin nutzen</span></h3>
+  <p class="small" lang="en">For a symmetric (self-adjoint) problem like elasticity, three things coincide:</p>
+  <p class="small" lang="de">Bei einem symmetrischen (selbstadjungierten) Problem wie der Elastizität fallen drei Dinge zusammen:</p>
+  <div class="eq" lang="en">$$\text{Galerkin} = \text{Ritz}\;(\delta\Pi = 0) = \text{virtual work}$$</div>
+  <div class="eq" lang="de">$$\text{Galerkin} = \text{Ritz}\;(\delta\Pi = 0) = \text{PvV}$$</div>
+  <div class="eq">$$\Pi(u) = \tfrac12\!\int_0^L EA\,u'^2\,dx - \int_0^L q\,u\,dx - F\,u(L)$$</div>
+  <ul class="small" lang="en">
+    <li>$u_h$ minimises $\Pi$ over all trial functions (<a href="https://www.everand.com/book/271559897/The-Finite-Element-Method-Linear-Static-and-Dynamic-Finite-Element-Analysis">Hughes ch. 1</a>).</li>
+    <li>$\mathbf{K}$ is symmetric positive definite.</li>
+    <li>Displacement FE models are typically <b>too stiff</b>.</li>
+  </ul>
+  <ul class="small" lang="de">
+    <li>$u_h$ minimiert $\Pi$ über alle Ansatzfunktionen (<a href="https://www.everand.com/book/271559897/The-Finite-Element-Method-Linear-Static-and-Dynamic-Finite-Element-Analysis">Hughes Kap. 1</a>).</li>
+    <li>$\mathbf{K}$ ist symmetrisch positiv definit.</li>
+    <li>Verschiebungsbasierte FE-Modelle sind typischerweise <b>zu steif</b>.</li>
+  </ul>
+</div>
+
+<div class="card-ref">
+  <h3><span lang="en">Where Galerkin fails</span><span lang="de">Wo Galerkin versagt</span></h3>
+  <p class="small" lang="en">Convection–diffusion $v\,u' - \kappa\,u'' = f$: the convection term is unsymmetric. With linear elements, Galerkin oscillates once the element Péclet number exceeds 1:</p>
+  <p class="small" lang="de">Konvektion–Diffusion $v\,u' - \kappa\,u'' = f$: Der Konvektionsterm ist unsymmetrisch. Mit linearen Elementen oszilliert Galerkin, sobald die Element-Péclet-Zahl 1 übersteigt:</p>
+  <div class="eq">$$\mathrm{Pe}_h = \frac{|v|\,h}{2\kappa} > 1$$</div>
+  <p class="small" lang="en">Fix: refine until $\mathrm{Pe}_h < 1$, or use Petrov-Galerkin (SUPG), which adds diffusion only along the streamline (<a href="https://doi.org/10.1016/0045-7825(82)90071-8">Brooks &amp; Hughes 1982</a>).</p>
+  <p class="small" lang="de">Abhilfe: verfeinern bis $\mathrm{Pe}_h < 1$, oder Petrov-Galerkin (SUPG), das nur entlang der Stromlinie Diffusion hinzufügt (<a href="https://doi.org/10.1016/0045-7825(82)90071-8">Brooks &amp; Hughes 1982</a>).</p>
+</div>
+
+<div class="card-ref">
+  <h3><span lang="en">Smoothness needed</span><span lang="de">Benötigte Glattheit</span></h3>
+  <ul class="small" lang="en">
+    <li><b>Galerkin</b>: weak form, first derivatives → $C^0$ (hat functions) suffice.</li>
+    <li><b>Collocation, least squares</b>: work on the strong form, need $u_h''$ → $C^1$. With hat functions $u_h'' = 0$ inside every element, so collocation gives nothing useful.</li>
+  </ul>
+  <ul class="small" lang="de">
+    <li><b>Galerkin</b>: schwache Form, erste Ableitungen → $C^0$ (Hutfunktionen) genügt.</li>
+    <li><b>Kollokation, kleinste Quadrate</b>: arbeiten auf der starken Form, brauchen $u_h''$ → $C^1$. Mit Hutfunktionen ist $u_h'' = 0$ in jedem Element, Kollokation liefert dann nichts Brauchbares.</li>
+  </ul>
+</div>
+
+<div class="card-ref wide">
+  <h3><span lang="en">Coming later: mixed Galerkin</span><span lang="de">Kommt später: gemischtes Galerkin</span></h3>
+  <p class="small" lang="en">Still Galerkin, but with several independent fields, e.g. displacement $u$ and pressure $p$ (Hellinger-Reissner, Hu-Washizu). Cures volumetric locking in nearly incompressible materials such as elastomers: lessons 08 and 14.</p>
+  <p class="small" lang="de">Immer noch Galerkin, aber mit mehreren unabhängigen Feldern, z. B. Verschiebung $u$ und Druck $p$ (Hellinger-Reissner, Hu-Washizu). Hilft gegen volumetrisches Locking bei fast inkompressiblem Material wie Elastomeren: Lektionen 08 und 14.</p>
+</div>
+
+<div class="card-ref wide">
+  <h3><span lang="en">Read more</span><span lang="de">Weiterlesen</span></h3>
+  <ul class="small" lang="en">
+    <li><a href="https://gov.wiley.com/WileyCDA/WileyTitle/productCd-0470035803,descCd-authorInfo.html">Fish &amp; Belytschko</a>, ch. 3 and 5: weighted residuals on the 1D bar, the gentlest introduction.</li>
+    <li><a href="https://link.springer.com/book/10.1007/978-3-642-33287-6">Larson &amp; Bengzon</a>: the mathematical view, including least squares and stabilisation.</li>
+    <li><a href="https://doi.org/10.1016/0045-7825(82)90071-8">Brooks &amp; Hughes 1982</a>, CMAME 32: the original SUPG paper.</li>
+  </ul>
+  <ul class="small" lang="de">
+    <li><a href="https://gov.wiley.com/WileyCDA/WileyTitle/productCd-0470035803,descCd-authorInfo.html">Fish &amp; Belytschko</a>, Kap. 3 und 5: gewichtete Residuen am 1D-Stab, der sanfteste Einstieg.</li>
+    <li><a href="https://link.springer.com/book/10.1007/978-3-642-33287-6">Larson &amp; Bengzon</a>: die mathematische Sicht, inklusive kleinster Quadrate und Stabilisierung.</li>
+    <li><a href="https://doi.org/10.1016/0045-7825(82)90071-8">Brooks &amp; Hughes 1982</a>, CMAME 32: die Original-Arbeit zu SUPG.</li>
+  </ul>
+</div>
+
+</div>
+</main>
+
+<footer class="wrap"><nav><a href="../index.html"><span lang="en">← Course home</span><span lang="de">← Kursübersicht</span></a><a href="1d-bar.html"><span lang="en">1D bar sheet →</span><span lang="de">Spickzettel 1D-Stab →</span></a></nav></footer>
+</body>
+</html>
