@@ -4,76 +4,90 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Reference · 1D bar: weak form and element matrices</title>
+<script src="../assets/i18n.js"></script>
 <link rel="stylesheet" href="../assets/style.css">
 <script src="../assets/math.js"></script>
 <script src="../assets/layout.js" defer></script>
 </head>
-<body data-title="Reference · 1D bar">
+<body data-title="Reference · 1D bar" data-title-de="Spickzettel · 1D-Stab">
 
 <header class="hero"><div class="wrap">
-  <div class="kicker">Reference sheet · from <a href="../lessons/0001-bar-weak-form.html">lesson 01</a></div>
-  <h1>1D bar: weak form and element matrices</h1>
+  <div class="kicker"><span lang="en">Reference sheet · from <a href="../lessons/0001-bar-weak-form.html">lesson 01</a></span><span lang="de">Spickzettel · aus <a href="../lessons/0001-bar-weak-form.html">Lektion 01</a></span></div>
+  <h1><span lang="en">1D bar: weak form and element matrices</span><span lang="de">1D-Stab: schwache Form und Elementmatrizen</span></h1>
 </div></header>
 
 <main class="wrap">
 <div class="ref-grid">
 
 <div class="card-ref wide">
-  <h3>Strong form</h3>
-  <div class="eq">$$\big(EA\,u'\big)' + q = 0 \text{ on } (0,L), \qquad u(0)=0 \;\text{(essential)}, \qquad EA\,u'(L)=F \;\text{(natural)}$$</div>
+  <h3><span lang="en">Strong form</span><span lang="de">Starke Form</span></h3>
+  <div class="eq">$$\big(EA\,u'\big)' + q = 0 \text{ in } (0,L), \qquad u(0)=0, \qquad EA\,u'(L)=F$$</div>
+  <p class="small"><span lang="en">$u(0)=0$ is <b>essential</b> (Dirichlet), $EA\,u'(L)=F$ is <b>natural</b> (Neumann).</span><span lang="de">$u(0)=0$ ist <b>wesentlich</b> (Dirichlet), $EA\,u'(L)=F$ ist <b>natürlich</b> (Neumann).</span></p>
 </div>
 
 <div class="card-ref wide">
-  <h3>Weak form = principle of virtual work</h3>
+  <h3><span lang="en">Weak form = principle of virtual work</span><span lang="de">Schwache Form = Prinzip der virtuellen Verschiebungen</span></h3>
   <div class="eq">$$\int_0^L w'\,EA\,u'\,dx = \int_0^L w\,q\,dx + w(L)\,F \qquad \forall\, w:\; w(0)=0$$</div>
-  <p class="small">Recipe: multiply by $w$ → integrate → integrate by parts → put the natural BCs into the boundary term. Essential BCs restrict $u$ and $w$; natural BCs become load terms. Only first derivatives remain, so a piecewise-linear $u_h$ is allowed.</p>
+  <p class="small" lang="en">Recipe: multiply by $w$ → integrate → integrate by parts → put the natural BCs into the boundary term. Essential BCs restrict $u$ and $w$; natural BCs become load terms. Only first derivatives remain, so a piecewise-linear $u_h$ is allowed.</p>
+  <p class="small" lang="de">Rezept: mit $w$ multiplizieren → integrieren → partiell integrieren → natürliche Randbedingungen in den Randterm einsetzen. Wesentliche Randbedingungen schränken $u$ und $w$ ein; natürliche werden zu Lasttermen. Es bleiben nur erste Ableitungen, also ist ein stückweise lineares $u_h$ zulässig.</p>
 </div>
 
 <div class="card-ref wide">
-  <h3>Galerkin discretisation</h3>
+  <h3><span lang="en">Galerkin discretisation</span><span lang="de">Galerkin-Diskretisierung</span></h3>
   <div class="eq">$$u_h = \sum_j N_j\,u_j,\quad w = N_i \;\Rightarrow\; K_{ij} = \int_0^L N_i'\,EA\,N_j'\,dx,\quad f_i = \int_0^L N_i\,q\,dx + N_i(L)\,F$$</div>
 </div>
 
 <div class="card-ref">
-  <h3>Linear 2-node element</h3>
+  <h3><span lang="en">Linear 2-node element</span><span lang="de">Lineares 2-Knoten-Element</span></h3>
   <div class="eq">$$N_a = 1-\tfrac{\xi}{h},\quad N_b = \tfrac{\xi}{h}$$</div>
   <div class="eq">$$\mathbf{k}_e = \frac{EA}{h}\begin{bmatrix}1&-1\\-1&1\end{bmatrix}$$</div>
-  <p class="small">Element force $N_e = EA\,(u_b-u_a)/h$, constant per element.</p>
+  <p class="small"><span lang="en">Element force $N_e = EA\,(u_b-u_a)/h$, constant per element.</span><span lang="de">Elementkraft $N_e = EA\,(u_b-u_a)/h$, konstant je Element.</span></p>
 </div>
 
 <div class="card-ref">
-  <h3>Consistent loads</h3>
+  <h3><span lang="en">Consistent loads</span><span lang="de">Konsistente Knotenlasten</span></h3>
   <table class="small">
-    <thead><tr><th>Load</th><th>$[f_a,\,f_b]$</th></tr></thead>
+    <thead><tr><th><span lang="en">Load</span><span lang="de">Last</span></th><th>$[f_a,\,f_b]$</th></tr></thead>
     <tbody>
-      <tr><td>Uniform $q$</td><td>$\tfrac{qh}{2}\,[1,\;1]$</td></tr>
-      <tr><td>Linear $q_a \to q_b$</td><td>$\tfrac{h}{6}\,[2q_a+q_b,\; q_a+2q_b]$</td></tr>
+      <tr><td><span lang="en">Uniform</span><span lang="de">Konstant</span> $q$</td><td>$\tfrac{qh}{2}\,[1,\;1]$</td></tr>
+      <tr><td><span lang="en">Linear</span><span lang="de">Linear</span> $q_a \to q_b$</td><td>$\tfrac{h}{6}\,[2q_a+q_b,\; q_a+2q_b]$</td></tr>
     </tbody>
   </table>
 </div>
 
 <div class="card-ref">
-  <h3>Solving</h3>
-  <ol class="small">
+  <h3><span lang="en">Solving</span><span lang="de">Lösen</span></h3>
+  <ol class="small" lang="en">
     <li>Assemble: add each $\mathbf{k}_e$, $\mathbf{f}_e$ into the global rows and columns of its nodes.</li>
     <li>Essential BC $u_0 = 0$: drop row and column 0, solve $\mathbf{K}_{rr}\mathbf{u}_r = \mathbf{f}_r$.</li>
     <li>Reaction from the dropped row: $R = \mathbf{K}_{0,:}\,\mathbf{u} - f_0$.</li>
   </ol>
+  <ol class="small" lang="de">
+    <li>Assemblieren: jedes $\mathbf{k}_e$, $\mathbf{f}_e$ in die globalen Zeilen und Spalten seiner Knoten addieren.</li>
+    <li>Wesentliche RB $u_0 = 0$: Zeile und Spalte 0 streichen, $\mathbf{K}_{rr}\mathbf{u}_r = \mathbf{f}_r$ lösen.</li>
+    <li>Lagerreaktion aus der gestrichenen Zeile: $R = \mathbf{K}_{0,:}\,\mathbf{u} - f_0$.</li>
+  </ol>
 </div>
 
 <div class="card-ref">
-  <h3>Facts to remember</h3>
-  <ul class="small">
+  <h3><span lang="en">Facts to remember</span><span lang="de">Merksätze</span></h3>
+  <ul class="small" lang="en">
     <li>1D, constant $EA$, consistent loads: <b>nodal displacements are exact</b> for any mesh (<a href="https://dml.cz/handle/10338.dmlcz/134478">Hlaváček &amp; Křížek 2001</a>). Not true in 2D/3D.</li>
     <li>If the exact $u$ lies in the trial space, Galerkin reproduces it.</li>
     <li>Forces/stresses are derivatives: piecewise constant, jumping between elements. Uniform $q$: wall error $= qh/2$, first order in $h$.</li>
     <li>Galerkin's $u_h$ is the best fit to $u$ in strain energy.</li>
+  </ul>
+  <ul class="small" lang="de">
+    <li>1D, konstantes $EA$, konsistente Lasten: <b>Knotenverschiebungen sind exakt</b>, für jedes Netz (<a href="https://dml.cz/handle/10338.dmlcz/134478">Hlaváček &amp; Křížek 2001</a>). Gilt nicht in 2D/3D.</li>
+    <li>Liegt das exakte $u$ im Ansatzraum, liefert Galerkin es exakt.</li>
+    <li>Kräfte/Spannungen sind Ableitungen: stückweise konstant, springen zwischen Elementen. Konstantes $q$: Fehler an der Einspannung $= qh/2$, erster Ordnung in $h$.</li>
+    <li>Galerkins $u_h$ ist die beste Näherung an $u$ im Sinne der Formänderungsenergie.</li>
   </ul>
 </div>
 
 </div>
 </main>
 
-<footer class="wrap"><nav><a href="../index.html">← Course home</a><a href="../lessons/0001-bar-weak-form.html">Lesson 01 →</a></nav></footer>
+<footer class="wrap"><nav><a href="../index.html"><span lang="en">← Course home</span><span lang="de">← Kursübersicht</span></a><a href="../lessons/0001-bar-weak-form.html"><span lang="en">Lesson 01 →</span><span lang="de">Lektion 01 →</span></a></nav></footer>
 </body>
 </html>

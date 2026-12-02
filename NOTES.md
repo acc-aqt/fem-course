@@ -6,6 +6,7 @@
 - Ties to their own work in `~/SoftwareProjects/calculix-models`: IPE 200 / tube cantilever benchmarks (C3D20R, coarse/medium/fine convergence), NAFEMS LE10, explicit tennis string bed (SPRINGA+MASS, C3D8 not C3D8R), hyperelastic lens cap squeeze. Use these as running examples when a lesson reaches that topic.
 - The website entry point is `index.html`; every new lesson and reference sheet gets a row there.
 - Math: bundled KaTeX in `assets/vendor/katex`, loaded by `assets/math.js` (works offline and from file://; the CDN version failed in Safari).
+- **Bilingual EN/DE on every page** (user request): mark text with `lang="en"`/`lang="de"` side by side; equations/code stay unmarked and shared. Load `assets/i18n.js` first in `<head>`. JS texts are `{ en, de }` (quiz, plot titles, `<option>`s via `I18n.t` + `I18n.onChange`). Callout labels: `data-label` + `data-label-de`. Body has `data-title` + `data-title-de`. Use standard German FEM terms (schwache Form, Ansatz-/Testfunktion, wesentliche/natürliche RB, Assemblierung, konsistente Knotenlasten, Dehnsteifigkeit, Streckenlast). The user speaks German and English.
 - Page structure: `<header class="hero"><div class="wrap">…</div></header>`, `<main class="wrap">`, `<footer class="wrap">`; `assets/layout.js` adds the top bar and table of contents. Callouts: `.why`, `.note`, `.task`, `details.predict`; equations in `.eq` (`.eq.key` for the main result).
 
 ## Planned roadmap (revise as learning records accumulate)

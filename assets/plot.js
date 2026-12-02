@@ -1,6 +1,7 @@
 // Plot.lines(container, { series, title?, xlabel?, ylabel?, xmin?, xmax?, ymin?, ymax? })
 // legendLeft?: true puts the legend top-left instead of top-right.
 // series: [{ x: [...], y: [...], cls: "s-exact" | "s-fe" | "s-alt", label?, points?: true }]
+// title, xlabel, ylabel and series labels may be { en, de } (see i18n.js); re-draw on I18n.onChange.
 // Draws a small SVG line chart into container (replacing its content). Styles live in style.css.
 (function () {
   const W = 340, H = 220, M = { l: 52, r: 12, t: 24, b: 36 };
@@ -12,6 +13,8 @@
     if (text !== undefined) e.textContent = text;
     return e;
   }
+
+  const tr = (x) => (x == null ? x : window.I18n ? I18n.t(x) : typeof x === "string" ? x : x.en);
 
   function niceTicks(lo, hi, n) {
     const span = hi - lo || 1;
@@ -44,7 +47,7 @@
     const sy = (y) => H - M.b - ((y - ymin) / (ymax - ymin)) * (H - M.t - M.b);
 
     const svg = node("svg", { viewBox: `0 0 ${W} ${H}`, class: "plot", role: "img" });
-    if (opts.title) svg.appendChild(node("text", { x: M.l, y: 14, class: "title" }, opts.title));
+    if (opts.title) svg.appendChild(node("text", { x: M.l, y: 14, class: "title" }, tr(opts.title)));
 
     const grid = node("g", { class: "grid" });
     const axis = node("g", { class: "axis" });
@@ -59,8 +62,8 @@
     axis.appendChild(node("line", { x1: M.l, x2: M.l, y1: M.t, y2: H - M.b }));
     svg.appendChild(grid);
     svg.appendChild(axis);
-    if (opts.xlabel) svg.appendChild(node("text", { x: (M.l + W - M.r) / 2, y: H - 4, "text-anchor": "middle" }, opts.xlabel));
-    if (opts.ylabel) svg.appendChild(node("text", { x: 12, y: (M.t + H - M.b) / 2, "text-anchor": "middle", transform: `rotate(-90 12 ${(M.t + H - M.b) / 2})` }, opts.ylabel));
+    if (opts.xlabel) svg.appendChild(node("text", { x: (M.l + W - M.r) / 2, y: H - 4, "text-anchor": "middle" }, tr(opts.xlabel)));
+    if (opts.ylabel) svg.appendChild(node("text", { x: 12, y: (M.t + H - M.b) / 2, "text-anchor": "middle", transform: `rotate(-90 12 ${(M.t + H - M.b) / 2})` }, tr(opts.ylabel)));
 
     opts.series.forEach((s) => {
       const d = s.x.map((x, i) => `${i ? "L" : "M"}${sx(x).toFixed(2)},${sy(s.y[i]).toFixed(2)}`).join("");
@@ -76,7 +79,7 @@
       const y = M.t + 4 + i * 14;
       const x = lx + 6;
       legend.appendChild(node("path", { d: `M${x},${y}L${x + 18},${y}`, class: s.cls }));
-      legend.appendChild(node("text", { x: x + 23, y: y + 3.5 }, s.label));
+      legend.appendChild(node("text", { x: x + 23, y: y + 3.5 }, tr(s.label)));
     });
     svg.appendChild(legend);
 
